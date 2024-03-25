@@ -1,0 +1,8 @@
+name: bio_env
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - pysam
+  - networkx
