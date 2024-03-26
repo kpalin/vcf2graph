@@ -1,12 +1,50 @@
 from argparse import ArgumentParser
+from .cmds import create_graph
 
 
 def main():
-    parser = ArgumentParser(prog='cli')
-    parser.add_argument('name', help="The user's name.")
+    parser = ArgumentParser(prog="vcfgraph")
+    parser.add_argument(
+        "-V",
+        "--verbose",
+        default=False,
+        action="store_true",
+        help="Be more verbose with output",
+    )
+
+    subparsers = parser.add_subparsers(
+        dest="command", help="sub-command help", required=True
+    )
+
+    # Create the parser for the "run" command
+    parser_create = subparsers.add_parser("create", help="Create breakpointg graph")
+    parser_create.add_argument(
+        "--reference", help="Reference genome file", required=True
+    )
+    parser_create.add_argument(
+        "--vcf", help="VCF file with the structural variants to include"
+    )
+    parser_create.add_argument("--output", help="Output file", default="/dev/stdout")
+    parser_create.set_defaults(func=create_graph)
+
+    #    parser.add_argument('name', help="The user's name.")
     args = parser.parse_args()
-    print("Hello, %s!" % args.name)
+
+    import logging
+
+    if args.verbose:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s:%(funcName)s:%(levelname)s:%(message)s",
+        )
+
+    # Check if a subcommand was provided
+
+    if hasattr(args, "func"):
+        args.func(args)
+    else:
+        parser.print_help()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -1,0 +1,70 @@
+import json
+import logging as log
+import re
+
+from .bpgraph import BreakpointGraph
+
+t = r"[ACGTacgtNn]+"
+p = r"[^ :]+:\d+"
+bnd_re = re.compile(
+    f"{t}\[(?P<left_right>{p})\[|"
+    f"{t}\](?P<left_left>{p})\]|"
+    f"\](?P<right_left>{p})\]{t}|"
+    f"\[(?P<right_right>{p})\[{t}|"
+)
+
+
+def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
+    CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO, rest = vcf_line.split("\t", 8)
+    log.info(f"Adding: {CHROM}:{POS} {ALT} {INFO}")
+    pos = int(POS)
+    if "SVTYPE=BND" in INFO:
+        m = bnd_re.match(ALT)
+        if not m:
+            log.error(f"Could not parse BND: {ALT}")
+            return
+        if m.group("left_right"):
+            chrom2, pos2 = m.group("left_right").split(":")
+
+            left1, left2 = True, True
+        elif m.group("left_left"):
+            chrom2, pos2 = m.group("left_left").split(":")
+
+            left1, left2 = True, False
+        elif m.group("right_left"):
+            chrom2, pos2 = m.group("right_left").split(":")
+
+            left1, left2 = False, False
+        elif m.group("right_right"):
+            chrom2, pos2 = m.group("right_right").split(":")
+
+            left1, left2 = False, True
+        pos2 = int(pos2)
+        g.add_bnd(CHROM, pos, left1, chrom2, pos2, left2)
+
+    elif "SVTYPE=DEL" in INFO:
+        g.add_del(CHROM, int(POS), None)
+    elif "SVTYPE=INS" in INFO:
+        g.add_ins(CHROM, int(POS), None, None)
+    elif "SVTYPE=DUP" in INFO:
+        g.add_dup(CHROM, int(POS), None)
+    elif "SVTYPE=INV" in INFO:
+        g.add_inv(CHROM, int(POS), None)
+    else:
+        log.warning(f"Unknown SVTYPE: {CHROM}:{POS} {ID} {INFO}")
+
+
+def create_graph(args):
+    # log = logging.getLogger(__name__)
+    # print("Creating breakpoint graph")
+    g = BreakpointGraph(fai=args.reference)
+
+    if args.vcf:
+        for vcf_line in open(args.vcf, "rt"):
+            vcf_line = vcf_line.strip()
+            if vcf_line.startswith("#"):
+                continue
+
+            parse_vcf_variant(g, vcf_line)
+
+    json.dump(g.cytoscape_data(), open(args.output, "wt"), indent=2)
