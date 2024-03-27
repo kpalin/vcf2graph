@@ -18,6 +18,8 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
     CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO, rest = vcf_line.split("\t", 8)
     log.info(f"Adding: {CHROM}:{POS} {ALT} {INFO}")
     pos = int(POS)
+    if ID == ".":
+        ID = f"{CHROM}:{POS}:{ALT}"
     if "SVTYPE=BND" in INFO:
         m = bnd_re.match(ALT)
         if not m:
@@ -40,7 +42,7 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
 
             left1, left2 = False, True
         pos2 = int(pos2)
-        g.add_bnd(CHROM, pos, left1, chrom2, pos2, left2)
+        g.add_bnd(CHROM, pos, left1, chrom2, pos2, left2, ID)
 
     elif "SVTYPE=DEL" in INFO:
         g.add_del(CHROM, int(POS), None)
@@ -57,14 +59,20 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
 def create_graph(args):
     # log = logging.getLogger(__name__)
     # print("Creating breakpoint graph")
-    g = BreakpointGraph(fai=args.reference)
+    try:
+        g = BreakpointGraph(fai=args.reference)
 
-    if args.vcf:
-        for vcf_line in open(args.vcf, "rt"):
-            vcf_line = vcf_line.strip()
-            if vcf_line.startswith("#"):
-                continue
+        if args.vcf:
+            for vcf_line in open(args.vcf, "rt"):
+                vcf_line = vcf_line.strip()
+                if vcf_line.startswith("#"):
+                    continue
 
-            parse_vcf_variant(g, vcf_line)
+                parse_vcf_variant(g, vcf_line)
+                g.to_graphviz("dbg.png")
+    except AssertionError:
+        # log.error(f"Error parsing variant: {vcf_line}")
+        json.dump(g.cytoscape_data(), open("error.json", "wt"), indent=2)
+        raise
 
     json.dump(g.cytoscape_data(), open(args.output, "wt"), indent=2)
