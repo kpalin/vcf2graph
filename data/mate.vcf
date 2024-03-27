@@ -1,0 +1,26 @@
+##fileformat=VCFv4.1
+##fileDate=20110603
+##source=myImputationProgramV4.1
+##reference=file:/seq/references/reference.fasta
+##phasing=partial
+##INFO=<ID=SVTYPE,Number=1,Type=String,Description="Type of structural variant">
+##INFO=<ID=MATEID,Number=1,Type=String,Description="ID of the mate breakend">
+##INFO=<ID=REVERSE,Number=0,Type=Flag,Description="Indicates a breakend on the 5' end of a reference segment">
+##INFO=<ID=MATEPOS,Number=1,Type=Integer,Description="Position of the mate breakend">
+##INFO=<ID=MATECHR,Number=1,Type=String,Description="Chromosome containing the mate breakend">
+##INFO=<ID=SVLEN,Number=-1,Type=Integer,Description="Length of ALT alleles">
+##INFO=<ID=CN,Number=-1,Type=Integer,Description="Copy number of segment containing breakend">
+##INFO=<ID=CNADJ,Number=-1,Type=Integer,Description="Copy number of adjacency">
+##FILTER=<ID=q10,Description="Quality below 10">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=GQ,Number=G,Type=Integer,Description="Genotype Quality">
+##FORMAT=<ID=DP,Number=G,Type=Integer,Description="Read Depth">
+##FORMAT=<ID=HQ,Number=G,Type=Integer,Description="Haplotype Quality">
+##FORMAT=<ID=BHAP,Number=G,Type=String,Description="Bundle Phase Set ">
+##FORMAT=<ID=BCN,Number=G,Type=String,Description="Bundle copy number">
+##PEDIGREE=<Derived="Tumor",Original="Germline">
+##SAMPLE=<SampleName=<GermlineS>,Genomes=<Germline>,Mixture=<1.0>,Description=<"Germline genome"> >
+##SAMPLE=<SampleName=<TumorS>,Genomes=<Germline,Tumor>,Mixture=<0.1,0.9>,Description=<"Germline contamination","Tumor genome"> >
+#CHROM POS ID	REF ALT	QUAL FILTER INFO	FORMAT	Germline	Tumor
+chr1	2	bnd1	T	T[chr2:3[	40	PASS	SVTYPE=BND;MATEID=bnd4	GT:MQ:BHAP	0|0:0,0:35>35,46>46	0|1:0,40:35>35,46>17
+chr2	3	bnd4	G	]chr1:2]G	40	PASS	SVTYPE=BND;MATEID=bnd1	GT:MQ:BHAP:BCN	0|0:0,0:17>17,23>23:1,1	0|1:0,40:23>23,17>46:2,1

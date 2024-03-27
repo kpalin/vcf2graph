@@ -70,6 +70,7 @@ def create_graph(args):
 
                 parse_vcf_variant(g, vcf_line)
                 g.to_graphviz("dbg.png")
+                assert g.validate()
     except AssertionError:
         # log.error(f"Error parsing variant: {vcf_line}")
         json.dump(g.cytoscape_data(), open("error.json", "wt"), indent=2)

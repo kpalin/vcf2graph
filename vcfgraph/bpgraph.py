@@ -49,7 +49,7 @@ class BreakpointGraph:
     def add_node(self, node: Node) -> str:
         assert isinstance(node, Node), f"Expected Node, got {type(node)}"
         node_id = node_to_str(node)
-        self.G.add_node(node_id, c=node.chrom, p=node.pos)
+        self.G.add_node(node_id, c=node.chrom, p=node.pos,is_pter=node.is_p_side)
         return node_id
 
     def add_edge(self, src: Node, tgt: Node, key: str, **kwargs):
@@ -65,11 +65,12 @@ class BreakpointGraph:
     def add_seq(self, src: Node, tgt: Node, **kwargs):
         self.add_edge(src, tgt, key=EdgeType.SEQ.value, color="red", **kwargs)
         self.add_edge(tgt, src, key=EdgeType.SEQ.value, color="red", **kwargs)
-        assert self.validate(), "Graph became invalid at add_seq"
+        
 
     def add_ligation(self, src: Node, tgt: Node, **kwargs):
+        log.info(f"Ligating {src} {tgt}")
         self.add_edge(src, tgt, key=EdgeType.LIG.value, **kwargs)
-        assert self.validate(), "Graph became invalid at add_ligation"
+        
         pass
 
     def cytoscape_data(self) -> Dict:
@@ -84,43 +85,54 @@ class BreakpointGraph:
             if (
                 self.G.nodes[u]["c"] == self.G.nodes[v]["c"]
                 and self.G.nodes[u]["c"] == chrom
-                and self.G.nodes[u]["p"] <= pos < self.G.nodes[v]["p"]
+                and self.G.nodes[u]["p"] <= pos <= self.G.nodes[v]["p"]
             ):
+                if u==v:
+                    pass
                 return (u, v)
         raise ValueError(f"Could not find sequence edge for {chrom}:{pos}")
 
     def get_break_at(self, chrom: str, pos: int) -> Tuple[Node, Node]:
         "Return (and create if necessary) nodes on right side of chrom:pos and left side of chrom:pos+1"
         l_seq, r_seq = self.find_seq_edge(chrom, pos)
+        assert l_seq != r_seq,"Troublesome  double node"
 
         if (
             self.G.nodes[r_seq]["p"] == pos
         ):  # We're already at a break. Return the already existing reference ligated pair.
-            for u, v, k, d in self.G.out_edges(r_seq, data="variant"):
+            for u, v, k, d in self.G.out_edges(r_seq, keys=True,data="variant"):
                 if k != EdgeType.LIG.value or d != "ref":
                     continue
                 assert u == r_seq
                 return (u, v)
             # If we get here, r_seq is the end of the chromosome
             return (r_seq, None)
+        elif self.G.nodes[l_seq]["p"]==pos:
+            
+            new_r = self.add_node(Node(chrom, pos,True))
+            self.add_seq(l_seq, new_r)
         else:  # Create a new rereference ligation link
-            if self.G.nodes[l_seq]["p"] == pos:
+            if self.G.nodes[l_seq]["p"] == pos and self.G.nodes[l_seq]["is_pter"]:
                 new_l = l_seq
             else:
                 new_l = self.add_node(Node(chrom, pos,False))
                 self.add_seq(l_seq, new_l)
-            if self.G.nodes[r_seq]["p"] == pos + 1:
+            if self.G.nodes[r_seq]["p"] == pos and not self.G.nodes[r_seq]["is_pter"]:
                 new_r = r_seq
             else:
-                new_r = self.add_node(Node(chrom, pos+1,True))
+                new_r = self.add_node(Node(chrom, pos,True))
                 self.add_seq(new_r, r_seq)
-
+        assert new_l!=new_r
         self.G.remove_edge(l_seq, r_seq, EdgeType.SEQ.value)
         self.G.remove_edge(r_seq, l_seq, EdgeType.SEQ.value)
 
+        
         self.add_ligation(new_l, new_r, variant="ref")
         self.add_ligation(new_r, new_l, variant="ref")
-        assert self.validate(), "Graph became invalid at add_bnd"
+        self.to_graphviz("dbg.png")
+        log.info(f"{new_l} {new_r}")
+
+        assert self.validate(), "Graph became invalid at break_at"
         return new_l, new_r
 
     def add_bnd(
@@ -152,7 +164,7 @@ class BreakpointGraph:
 
     def validate(self) -> bool:
         self.to_graphviz("dbg.png")
-        # Each node is labelled with reference position
+        # Each node is labelled with reference positionc
         for n, d in self.G.nodes(data=True):
             assert "p" in d, f"Node {n} is missing position"
             assert "c" in d, f"Node {n} is missing chromosome"
@@ -201,8 +213,7 @@ class BreakpointGraph:
             if d != "ref":
                 continue
             assert (
-                abs(self.G.nodes[u]["p"] - self.G.nodes[v]["p"]) == 1
-                and self.G.nodes[u]["c"] == self.G.nodes[v]["c"]
+                self.G.nodes[u]["p"] == self.G.nodes[v]["p"]                 and self.G.nodes[u]["c"] == self.G.nodes[v]["c"] and self.G.nodes[u]["is_pter"]!=self.G.nodes[v]["is_pter"]
             ), f"Reference edge {u} -> {v} is not adjacent"
 
         es = [
