@@ -15,7 +15,7 @@ bnd_re = re.compile(
 
 
 def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
-    CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO, rest = vcf_line.split("\t", 8)
+    CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO, rest = vcf_line.split(maxsplit=8)
     log.info(f"Adding: {CHROM}:{POS} {ALT} {INFO}")
     pos = int(POS)
     if ID == ".":

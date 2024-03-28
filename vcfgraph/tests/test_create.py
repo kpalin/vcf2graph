@@ -98,7 +98,7 @@ def test_roundtrip():
 def test_break_adds():
     from vcfgraph.bpgraph import BreakpointGraph
 
-    g = BreakpointGraph(fai=REF_FAI)
+    g = BreakpointGraph(fai=TINY_FAI)
     l, r = g.get_break_at("chr1", 100)
     l2, r2 = g.get_break_at("chr2", 200)
 

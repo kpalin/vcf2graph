@@ -79,7 +79,11 @@ class BreakpointGraph:
     def find_seq_edge(self, chrom, pos) -> Tuple[Node, Node]:
         "Return the left and right nodes of the sequence edge covering position chrom:pos"
         for u, v, k in self.G.edges:
-            if k != EdgeType.SEQ.value:
+            if (
+                k != EdgeType.SEQ.value
+                or not self.G.nodes[u]["is_pter"]
+                or self.G.nodes[v]["is_pter"]
+            ):
                 continue
             if (
                 self.G.nodes[u]["c"] == self.G.nodes[v]["c"]
@@ -95,10 +99,12 @@ class BreakpointGraph:
         "Return (and create if necessary) nodes on right side of chrom:pos and left side of chrom:pos+1"
         l_seq, r_seq = self.find_seq_edge(chrom, pos)
         assert l_seq != r_seq, "Troublesome  double node"
+        assert self.G.nodes[l_seq]["is_pter"]
+        assert not self.G.nodes[r_seq]["is_pter"]
 
-        if (
-            self.G.nodes[r_seq]["p"] == pos
-        ):  # We're already at a break. Return the already existing reference ligated pair.
+        if self.G.nodes[r_seq]["p"] == pos:
+            # Want to break after the last position of the segment
+            # Find and return the pre-existing break
             for u, v, k, d in self.G.out_edges(r_seq, keys=True, data="variant"):
                 if k != EdgeType.LIG.value or d != "ref":
                     continue
@@ -106,20 +112,27 @@ class BreakpointGraph:
                 return (u, v)
             # If we get here, r_seq is the end of the chromosome
             return (r_seq, None)
-        elif self.G.nodes[l_seq]["p"] == pos:
-            new_r = self.add_node(Node(chrom, pos, True))
-            self.add_seq(l_seq, new_r)
-        else:  # Create a new rereference ligation link
-            if self.G.nodes[l_seq]["p"] == pos and self.G.nodes[l_seq]["is_pter"]:
-                new_l = l_seq
-            else:
-                new_l = self.add_node(Node(chrom, pos, False))
-                self.add_seq(l_seq, new_l)
-            if self.G.nodes[r_seq]["p"] == pos and not self.G.nodes[r_seq]["is_pter"]:
-                new_r = r_seq
-            else:
-                new_r = self.add_node(Node(chrom, pos + 1, True))
-                self.add_seq(new_r, r_seq)
+        # elif self.G.nodes[l_seq]["p"] == pos:
+        #     new_r = self.add_node(Node(chrom, pos, True))
+        #     self.add_seq(l_seq, new_r)
+        # else:  # Create a new rereference ligation link
+        # if self.G.nodes[l_seq]["p"] == pos and self.G.nodes[l_seq]["is_pter"]:
+        #     # If on first base of segment, keep the same start node
+        #     new_l = l_seq
+        # else:
+        # If inside the segment, create a new segment node
+        new_l = self.add_node(Node(chrom, pos, False))
+        self.add_seq(l_seq, new_l)
+        # if self.G.nodes[r_seq]["p"] == pos + 1 and not self.G.nodes[r_seq]["is_pter"]:
+        #     # If at the end of the segment, keep the same end node
+        #     new_r = r_seq
+        # else:
+        # If inside the segment, create a new end segment node
+        new_r = self.add_node(Node(chrom, pos + 1, True))
+        self.add_seq(new_r, r_seq)
+
+        assert not self.G.nodes[new_l]["is_pter"]
+        assert self.G.nodes[new_r]["is_pter"]
         assert new_l != new_r
         self.G.remove_edge(l_seq, r_seq, EdgeType.SEQ.value)
         self.G.remove_edge(r_seq, l_seq, EdgeType.SEQ.value)
