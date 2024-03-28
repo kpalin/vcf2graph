@@ -242,11 +242,7 @@ class BreakpointGraph:
 
         return True
 
-    # node = Node(chrom, pos)
-    # self.G.add_node(node)
-    # self.G.add_edge(str(node), str(node), variant="bnd")
-
-    def add_inv(self, chrom: str, ps: int):
+    def add_inv(self, chrom: str, pos1: int, pos2: int, name: str):
         pass
 
     def add_del(self, chrom: str, start: int, end: int, name: str):
@@ -257,10 +253,16 @@ class BreakpointGraph:
         self.add_ligation(r2, l1, variant=name)
         assert self.validate(), "Graph became invalid at add_del"
 
-    def add_ins(self, chrom: str, pos: int, name: str, length: int):
+    def add_ins(self, chrom: str, pos: int, length: int, name: str):
+        log.info(
+            f"Ignoring insertion {name} at {chrom}:{pos} since it doesn't bring genomic locations closer"
+        )
         pass
 
-    def add_dup(self, chrom: str, start: int, end: int):
+    def add_dup(self, chrom: str, start: int, end: int, name: str):
+        log.info(
+            f"Ignoring duplication {name} at {chrom}:{start}-{end} since it doesn't bring genomic locations closer"
+        )
         pass
 
     def style(self) -> Dict:

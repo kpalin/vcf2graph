@@ -55,11 +55,11 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
         end = start + LEN - 1
         g.add_del(CHROM, start, end, ID)
     elif "SVTYPE=INS" in INFO:
-        g.add_ins(CHROM, int(POS), None, None)
+        g.add_ins(CHROM, int(POS), None, ID)
     elif "SVTYPE=DUP" in INFO:
-        g.add_dup(CHROM, int(POS), None)
+        g.add_dup(CHROM, int(POS), None, ID)
     elif "SVTYPE=INV" in INFO:
-        g.add_inv(CHROM, int(POS), None)
+        g.add_inv(CHROM, int(POS), None, ID)
     else:
         log.warning(f"Unknown SVTYPE: {CHROM}:{POS} {ID} {INFO}")
 
