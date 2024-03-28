@@ -15,7 +15,8 @@ bnd_re = re.compile(
 
 
 def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
-    CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO, rest = vcf_line.split(maxsplit=8)
+    parts = vcf_line.strip().split()
+    CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO = parts[:8]
     log.info(f"Adding: {CHROM}:{POS} {ALT} {INFO}")
     pos = int(POS)
     if ID == ".":
@@ -28,19 +29,19 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
         if m.group("left_right"):
             chrom2, pos2 = m.group("left_right").split(":")
 
-            left1, left2 = True, True
+            left1, left2 = True, False
         elif m.group("left_left"):
             chrom2, pos2 = m.group("left_left").split(":")
 
-            left1, left2 = True, False
+            left1, left2 = True, True
         elif m.group("right_left"):
             chrom2, pos2 = m.group("right_left").split(":")
 
-            left1, left2 = False, False
+            left1, left2 = False, True
         elif m.group("right_right"):
             chrom2, pos2 = m.group("right_right").split(":")
 
-            left1, left2 = False, True
+            left1, left2 = False, False
         pos2 = int(pos2)
         g.add_bnd(CHROM, pos, left1, chrom2, pos2, left2, ID)
 

@@ -156,9 +156,14 @@ class BreakpointGraph:
         variant_id: str,
     ):
         log.info(f"Adding BND: {chrom}:{pos} {is_left} {chrom2}:{pos2} {is_left2}")
+
+        if not is_left:
+            pos -= 1
         left, right = self.get_break_at(chrom, pos)
         lig1 = left if is_left else right
 
+        if not is_left2:
+            pos2 -= 1
         left2, right2 = self.get_break_at(chrom2, pos2)
         lig2 = left2 if is_left2 else right2
         self.add_ligation(lig1, lig2, variant=variant_id)

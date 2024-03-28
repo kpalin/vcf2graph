@@ -5,7 +5,7 @@ import sys
 
 def main(argv=None):
     if not argv:
-        argv = sys.argv
+        argv = sys.argv[1:]
     parser = ArgumentParser(prog="vcfgraph")
     parser.add_argument(
         "-V",
