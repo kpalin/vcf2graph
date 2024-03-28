@@ -46,7 +46,14 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
         g.add_bnd(CHROM, pos, left1, chrom2, pos2, left2, ID)
 
     elif "SVTYPE=DEL" in INFO:
-        g.add_del(CHROM, int(POS), None)
+        LEN = len(REF) - len(ALT)
+        if len(set(REF + ALT) - set("ACGTN")) != 0:
+            m = re.search(r"SVLEN=[-+]?(\d+)", INFO)
+            assert m, "No SVLEN in INFO"
+            LEN = int(m.group(1))
+        start = int(POS)
+        end = start + LEN - 1
+        g.add_del(CHROM, start, end, ID)
     elif "SVTYPE=INS" in INFO:
         g.add_ins(CHROM, int(POS), None, None)
     elif "SVTYPE=DUP" in INFO:

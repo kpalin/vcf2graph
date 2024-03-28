@@ -59,6 +59,7 @@ def test_command_line():
     [
         ("data/example-4.1-bnd.vcf", TINY_FAI),
         ("data/example-4.1-sv.vcf", REF_FAI),
+        ("data/del.vcf", REF_FAI),
         ("data/issue_49.vcf", REF_FAI),
         ("data/tra.vcf", TINY_FAI),
         ("data/mate.vcf", TINY_FAI),

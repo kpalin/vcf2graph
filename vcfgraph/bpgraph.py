@@ -73,6 +73,7 @@ class BreakpointGraph:
         pass
 
     def cytoscape_data(self) -> Dict:
+        "Return the graph as dictionary suitable for cytoscape.js (after encoding as json)"
         json = nx.cytoscape_data(self.G)
         return json
 
@@ -112,21 +113,11 @@ class BreakpointGraph:
                 return (u, v)
             # If we get here, r_seq is the end of the chromosome
             return (r_seq, None)
-        # elif self.G.nodes[l_seq]["p"] == pos:
-        #     new_r = self.add_node(Node(chrom, pos, True))
-        #     self.add_seq(l_seq, new_r)
-        # else:  # Create a new rereference ligation link
-        # if self.G.nodes[l_seq]["p"] == pos and self.G.nodes[l_seq]["is_pter"]:
-        #     # If on first base of segment, keep the same start node
-        #     new_l = l_seq
-        # else:
+
         # If inside the segment, create a new segment node
         new_l = self.add_node(Node(chrom, pos, False))
         self.add_seq(l_seq, new_l)
-        # if self.G.nodes[r_seq]["p"] == pos + 1 and not self.G.nodes[r_seq]["is_pter"]:
-        #     # If at the end of the segment, keep the same end node
-        #     new_r = r_seq
-        # else:
+
         # If inside the segment, create a new end segment node
         new_r = self.add_node(Node(chrom, pos + 1, True))
         self.add_seq(new_r, r_seq)
@@ -139,7 +130,7 @@ class BreakpointGraph:
 
         self.add_ligation(new_l, new_r, variant="ref")
         self.add_ligation(new_r, new_l, variant="ref")
-        self.to_graphviz("dbg.png")
+
         log.info(f"{new_l} {new_r}")
 
         assert self.validate(), "Graph became invalid at break_at"
@@ -258,8 +249,13 @@ class BreakpointGraph:
     def add_inv(self, chrom: str, ps: int):
         pass
 
-    def add_del(self, chrom: str, start: int, end: int):
-        pass
+    def add_del(self, chrom: str, start: int, end: int, name: str):
+        assert start < end
+        l1, _ = self.get_break_at(chrom, start)
+        _, r2 = self.get_break_at(chrom, end - 1)
+        self.add_ligation(l1, r2, variant=name)
+        self.add_ligation(r2, l1, variant=name)
+        assert self.validate(), "Graph became invalid at add_del"
 
     def add_ins(self, chrom: str, pos: int, name: str, length: int):
         pass
