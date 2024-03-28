@@ -167,6 +167,7 @@ class BreakpointGraph:
         left2, right2 = self.get_break_at(chrom2, pos2)
         lig2 = left2 if is_left2 else right2
         self.add_ligation(lig1, lig2, variant=variant_id)
+        self.add_ligation(lig2, lig1, variant=variant_id)
 
         assert self.validate(), "Graph became invalid at add_bnd"
 
