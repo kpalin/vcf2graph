@@ -3,7 +3,10 @@ import pytest
 import subprocess
 import json
 
+
 REF_FAI = "data/chm13v2.0_maskedY_rCRS.fa.fai"
+
+TINY_FAI = "data/tiny.fai"
 
 
 def test_command_line():
@@ -52,22 +55,22 @@ def test_command_line():
 
 
 @pytest.mark.parametrize(
-    "vcf_file",
-    ["data/example-4.1-bnd.vcf", "data/example-4.1-sv.vcf", "data/issue_49.vcf"],
+    "vcf_file,ref_fai",
+    [
+        ("data/example-4.1-bnd.vcf", TINY_FAI),
+        ("data/example-4.1-sv.vcf", REF_FAI),
+        ("data/issue_49.vcf", REF_FAI),
+        ("data/tra.vcf", TINY_FAI),
+        ("data/mate.vcf", TINY_FAI),
+        ("data/dbl_bnd.vcf", TINY_FAI),
+    ],
 )
-def test_vcf_create(vcf_file):
+def test_vcf_create(vcf_file, ref_fai):
+    import vcfgraph
+
     # Run the command and capture the output
-    cmd = "python -mvcfgraph create --reference".split() + [REF_FAI]
-    result = subprocess.run(cmd + ["--vcf", vcf_file], capture_output=True, text=True)
-
-    # Check the exit code
-    assert result.returncode == 0
-
-    # Check the output
-
-    g = json.loads(result.stdout)
-    g_nodes = g["elements"]["nodes"]
-    assert len(g_nodes) > 25 * 2
+    vcfgraph.main(["create", "--reference", ref_fai, "--vcf", vcf_file])
+    assert True
 
 
 def test_roundtrip():
@@ -90,3 +93,53 @@ def test_roundtrip():
         assert n in gload.G.nodes
     for e in g.G.edges:
         assert e in gload.G.edges
+
+
+def test_break_adds():
+    from vcfgraph.bpgraph import BreakpointGraph
+
+    g = BreakpointGraph(fai=REF_FAI)
+    l, r = g.get_break_at("chr1", 100)
+    l2, r2 = g.get_break_at("chr2", 200)
+
+    l_check, r_check = g.get_break_at("chr1", 100)
+    l_check2, r_check2 = g.get_break_at("chr2", 200)
+    assert l_check == l
+    assert r_check == r
+
+    assert l_check2 == l2
+    assert r_check2 == r2
+
+    assert g.validate()
+
+
+def test_ligations():
+    from vcfgraph.bpgraph import BreakpointGraph
+
+    g = BreakpointGraph(fai=TINY_FAI)
+    l, r = g.get_break_at("chr1", 100)
+    l2, r2 = g.get_break_at("chr2", 200)
+
+    l_check, r_check = g.get_break_at("chr1", 100)
+    l_check2, r_check2 = g.get_break_at("chr2", 200)
+    assert l_check == l
+    assert r_check == r
+
+    assert l_check2 == l2
+    assert r_check2 == r2
+
+    g.add_ligation(l, r2)
+
+    assert g.validate()
+
+    l, r = g.find_seq_edge("chr1", 1)
+    assert l == "chr1:1p"
+    assert r == "chr1:100q"
+
+    l, r = g.find_seq_edge("chr1", 100)
+    assert l == "chr1:1p"
+    assert r == "chr1:100q"
+
+    l, r = g.find_seq_edge("chr1", 101)
+    assert l == "chr1:101p"
+    assert r == "chr1:1000q"

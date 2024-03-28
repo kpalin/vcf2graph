@@ -1,8 +1,11 @@
 from argparse import ArgumentParser
 from .cmds import create_graph
+import sys
 
 
-def main():
+def main(argv=None):
+    if not argv:
+        argv = sys.argv
     parser = ArgumentParser(prog="vcfgraph")
     parser.add_argument(
         "-V",
@@ -28,11 +31,11 @@ def main():
     parser_create.set_defaults(func=create_graph)
 
     #    parser.add_argument('name', help="The user's name.")
-    args = parser.parse_args()
+    argv = parser.parse_args(argv)
 
     import logging
 
-    if args.verbose:
+    if argv.verbose:
         logging.basicConfig(
             level=logging.INFO,
             format="%(asctime)s:%(funcName)s:%(levelname)s:%(message)s",
@@ -40,8 +43,8 @@ def main():
 
     # Check if a subcommand was provided
 
-    if hasattr(args, "func"):
-        args.func(args)
+    if hasattr(argv, "func"):
+        argv.func(argv)
     else:
         parser.print_help()
 

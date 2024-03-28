@@ -8,7 +8,7 @@ import networkx as nx
 from collections import namedtuple
 
 
-Node = namedtuple("Node", ("chrom", "pos","is_p_side"))
+Node = namedtuple("Node", ("chrom", "pos", "is_p_side"))
 
 EdgeType = Enum("EdgeType", "SEQ LIG")
 
@@ -38,8 +38,8 @@ class BreakpointGraph:
             self.add_reference(CHROM, int(length))
 
     def add_reference(self, chrom: str, length: int):
-        start = Node(chrom, 1,True)
-        end = Node(chrom, length,False)
+        start = Node(chrom, 1, True)
+        end = Node(chrom, length, False)
         # start,end="start","end"
         self.add_node(start)
         self.add_node(end)
@@ -49,7 +49,7 @@ class BreakpointGraph:
     def add_node(self, node: Node) -> str:
         assert isinstance(node, Node), f"Expected Node, got {type(node)}"
         node_id = node_to_str(node)
-        self.G.add_node(node_id, c=node.chrom, p=node.pos,is_pter=node.is_p_side)
+        self.G.add_node(node_id, c=node.chrom, p=node.pos, is_pter=node.is_p_side)
         return node_id
 
     def add_edge(self, src: Node, tgt: Node, key: str, **kwargs):
@@ -65,12 +65,11 @@ class BreakpointGraph:
     def add_seq(self, src: Node, tgt: Node, **kwargs):
         self.add_edge(src, tgt, key=EdgeType.SEQ.value, color="red", **kwargs)
         self.add_edge(tgt, src, key=EdgeType.SEQ.value, color="red", **kwargs)
-        
 
     def add_ligation(self, src: Node, tgt: Node, **kwargs):
         log.info(f"Ligating {src} {tgt}")
         self.add_edge(src, tgt, key=EdgeType.LIG.value, **kwargs)
-        
+
         pass
 
     def cytoscape_data(self) -> Dict:
@@ -87,7 +86,7 @@ class BreakpointGraph:
                 and self.G.nodes[u]["c"] == chrom
                 and self.G.nodes[u]["p"] <= pos <= self.G.nodes[v]["p"]
             ):
-                if u==v:
+                if u == v:
                     pass
                 return (u, v)
         raise ValueError(f"Could not find sequence edge for {chrom}:{pos}")
@@ -95,38 +94,36 @@ class BreakpointGraph:
     def get_break_at(self, chrom: str, pos: int) -> Tuple[Node, Node]:
         "Return (and create if necessary) nodes on right side of chrom:pos and left side of chrom:pos+1"
         l_seq, r_seq = self.find_seq_edge(chrom, pos)
-        assert l_seq != r_seq,"Troublesome  double node"
+        assert l_seq != r_seq, "Troublesome  double node"
 
         if (
             self.G.nodes[r_seq]["p"] == pos
         ):  # We're already at a break. Return the already existing reference ligated pair.
-            for u, v, k, d in self.G.out_edges(r_seq, keys=True,data="variant"):
+            for u, v, k, d in self.G.out_edges(r_seq, keys=True, data="variant"):
                 if k != EdgeType.LIG.value or d != "ref":
                     continue
                 assert u == r_seq
                 return (u, v)
             # If we get here, r_seq is the end of the chromosome
             return (r_seq, None)
-        elif self.G.nodes[l_seq]["p"]==pos:
-            
-            new_r = self.add_node(Node(chrom, pos,True))
+        elif self.G.nodes[l_seq]["p"] == pos:
+            new_r = self.add_node(Node(chrom, pos, True))
             self.add_seq(l_seq, new_r)
         else:  # Create a new rereference ligation link
             if self.G.nodes[l_seq]["p"] == pos and self.G.nodes[l_seq]["is_pter"]:
                 new_l = l_seq
             else:
-                new_l = self.add_node(Node(chrom, pos,False))
+                new_l = self.add_node(Node(chrom, pos, False))
                 self.add_seq(l_seq, new_l)
             if self.G.nodes[r_seq]["p"] == pos and not self.G.nodes[r_seq]["is_pter"]:
                 new_r = r_seq
             else:
-                new_r = self.add_node(Node(chrom, pos,True))
+                new_r = self.add_node(Node(chrom, pos + 1, True))
                 self.add_seq(new_r, r_seq)
-        assert new_l!=new_r
+        assert new_l != new_r
         self.G.remove_edge(l_seq, r_seq, EdgeType.SEQ.value)
         self.G.remove_edge(r_seq, l_seq, EdgeType.SEQ.value)
 
-        
         self.add_ligation(new_l, new_r, variant="ref")
         self.add_ligation(new_r, new_l, variant="ref")
         self.to_graphviz("dbg.png")
@@ -194,7 +191,9 @@ class BreakpointGraph:
                 self.G.nodes[u]["c"] == self.G.nodes[v]["c"]
             ), f"Sequence edge {u}->{v} is between different chromosomes"
 
-            assert set("pq")==set([u[-1],v[-1]]),f"invalid sequence edge {u} {v} {k}"
+            assert set("pq") == set(
+                [u[-1], v[-1]]
+            ), f"invalid sequence edge {u} {v} {k}"
             assert self.G.has_edge(v, u), f"Missing reverse edge {v}->{u}"
             s_p, e_p = self.G.nodes[u]["p"], self.G.nodes[v]["p"]
             if s_p <= e_p:
@@ -213,7 +212,9 @@ class BreakpointGraph:
             if d != "ref":
                 continue
             assert (
-                self.G.nodes[u]["p"] == self.G.nodes[v]["p"]                 and self.G.nodes[u]["c"] == self.G.nodes[v]["c"] and self.G.nodes[u]["is_pter"]!=self.G.nodes[v]["is_pter"]
+                abs(self.G.nodes[u]["p"] - self.G.nodes[v]["p"]) == 1
+                and self.G.nodes[u]["c"] == self.G.nodes[v]["c"]
+                and self.G.nodes[u]["is_pter"] != self.G.nodes[v]["is_pter"]
             ), f"Reference edge {u} -> {v} is not adjacent"
 
         es = [
@@ -222,13 +223,13 @@ class BreakpointGraph:
             if k == EdgeType.SEQ.value or d.get("variant") == "ref"
         ]
         nc = nx.number_connected_components(nx.Graph(es))
-        #if not hasattr(self, "number_of_components"):
+        # if not hasattr(self, "number_of_components"):
         self.number_of_components = nc
         log.info(f"Number of components: {nc}")
-        #assert (
+        # assert (
         #    self.number_of_components <= nc
-        #), f"Reference graph has {nc} components, expected {self.number_of_components}"
-        
+        # ), f"Reference graph has {nc} components, expected {self.number_of_components}"
+
         return True
 
     # node = Node(chrom, pos)
