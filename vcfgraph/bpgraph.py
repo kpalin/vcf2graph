@@ -243,7 +243,13 @@ class BreakpointGraph:
         return True
 
     def add_inv(self, chrom: str, pos1: int, pos2: int, name: str):
-        pass
+        assert pos1 < pos2
+        l1, r1 = self.get_break_at(chrom, pos1)
+        l2, r2 = self.get_break_at(chrom, pos2 + 1)
+        self.add_ligation(l1, l2, variant=name)
+        self.add_ligation(r1, r2, variant=name)
+
+        assert self.validate(), "Graph became invalid at add_del"
 
     def add_del(self, chrom: str, start: int, end: int, name: str):
         assert start < end

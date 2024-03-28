@@ -16,6 +16,8 @@ bnd_re = re.compile(
 
 def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
     parts = vcf_line.strip().split()
+    if len(parts) == 0:
+        return
     CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO = parts[:8]
     log.info(f"Adding: {CHROM}:{POS} {ALT} {INFO}")
     pos = int(POS)
@@ -46,11 +48,7 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
         g.add_bnd(CHROM, pos, left1, chrom2, pos2, left2, ID)
 
     elif "SVTYPE=DEL" in INFO:
-        LEN = len(REF) - len(ALT)
-        if len(set(REF + ALT) - set("ACGTN")) != 0:
-            m = re.search(r"SVLEN=[-+]?(\d+)", INFO)
-            assert m, "No SVLEN in INFO"
-            LEN = int(m.group(1))
+        LEN = abs(get_sv_length(REF, ALT, INFO))
         start = int(POS)
         end = start + LEN - 1
         g.add_del(CHROM, start, end, ID)
@@ -59,9 +57,26 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
     elif "SVTYPE=DUP" in INFO:
         g.add_dup(CHROM, int(POS), None, ID)
     elif "SVTYPE=INV" in INFO:
-        g.add_inv(CHROM, int(POS), None, ID)
+        LEN = get_sv_length(REF, ALT, INFO)
+        start = int(POS)
+        end = start + abs(LEN) - 1
+        g.add_inv(CHROM, start, end, ID)
+
     else:
         log.warning(f"Unknown SVTYPE: {CHROM}:{POS} {ID} {INFO}")
+
+
+def get_sv_length(REF, ALT, INFO):
+    m = re.search(r"SVLEN=([-+]?\d+)", INFO)
+    if m:
+        LEN = int(m.group(1))
+    else:
+        assert (
+            len(set(REF + ALT) - set("ACGTN")) == 0
+        ), f"No SVLEN in INFO {INFO} and REF: {REF} ALT: {ALT}"
+        LEN = len(REF) - len(ALT)
+
+    return LEN
 
 
 def create_graph(args):

@@ -64,6 +64,7 @@ def test_command_line():
         ("data/tra.vcf", TINY_FAI),
         ("data/mate.vcf", TINY_FAI),
         ("data/dbl_bnd.vcf", TINY_FAI),
+        ("data/inv.vcf", TINY_FAI),
     ],
 )
 def test_vcf_create(vcf_file, ref_fai):
