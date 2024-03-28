@@ -27,6 +27,9 @@ def main(argv=None):
     parser_create.add_argument(
         "--vcf", help="VCF file with the structural variants to include"
     )
+    parser_create.add_argument(
+        "--dot", help="Dot output for the graph. Either dot or laid out figure"
+    )
     parser_create.add_argument("--output", help="Output file", default="/dev/stdout")
     parser_create.set_defaults(func=create_graph)
 

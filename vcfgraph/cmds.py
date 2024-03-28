@@ -88,15 +88,16 @@ def create_graph(args):
         if args.vcf:
             for vcf_line in open(args.vcf, "rt"):
                 vcf_line = vcf_line.strip()
-                if vcf_line.startswith("#"):
+                if len(vcf_line) == 0 or vcf_line.startswith("#"):
                     continue
 
                 parse_vcf_variant(g, vcf_line)
-                g.to_graphviz("dbg.png")
+
                 assert g.validate()
     except AssertionError:
         # log.error(f"Error parsing variant: {vcf_line}")
         json.dump(g.cytoscape_data(), open("error.json", "wt"), indent=2)
         raise
-
+    if args.dot:
+        g.to_graphviz(args.dot)
     json.dump(g.cytoscape_data(), open(args.output, "wt"), indent=2)

@@ -62,6 +62,7 @@ def test_command_line():
         ("data/del.vcf", REF_FAI),
         ("data/issue_49.vcf", REF_FAI),
         ("data/tra.vcf", TINY_FAI),
+        ("data/tra_same.vcf", TINY_FAI),
         ("data/mate.vcf", TINY_FAI),
         ("data/dbl_bnd.vcf", TINY_FAI),
         ("data/inv.vcf", TINY_FAI),
@@ -71,7 +72,17 @@ def test_vcf_create(vcf_file, ref_fai):
     import vcfgraph
 
     # Run the command and capture the output
-    vcfgraph.main(["create", "--reference", ref_fai, "--vcf", vcf_file])
+    vcfgraph.main(
+        [
+            "create",
+            "--reference",
+            ref_fai,
+            "--vcf",
+            vcf_file,
+            "--dot",
+            vcf_file + ".png",
+        ]
+    )
     assert True
 
 

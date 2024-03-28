@@ -129,7 +129,7 @@ class BreakpointGraph:
         self.G.remove_edge(r_seq, l_seq, EdgeType.SEQ.value)
 
         self.add_ligation(new_l, new_r, variant="ref")
-        self.add_ligation(new_r, new_l, variant="ref")
+        # self.add_ligation(new_r, new_l, variant="ref")
 
         log.info(f"{new_l} {new_r}")
 
@@ -158,7 +158,7 @@ class BreakpointGraph:
         left2, right2 = self.get_break_at(chrom2, pos2)
         lig2 = left2 if is_left2 else right2
         self.add_ligation(lig1, lig2, variant=variant_id)
-        self.add_ligation(lig2, lig1, variant=variant_id)
+        # self.add_ligation(lig2, lig1, variant=variant_id)
 
         assert self.validate(), "Graph became invalid at add_bnd"
 
@@ -256,7 +256,7 @@ class BreakpointGraph:
         l1, _ = self.get_break_at(chrom, start)
         _, r2 = self.get_break_at(chrom, end - 1)
         self.add_ligation(l1, r2, variant=name)
-        self.add_ligation(r2, l1, variant=name)
+        # self.add_ligation(r2, l1, variant=name)
         assert self.validate(), "Graph became invalid at add_del"
 
     def add_ins(self, chrom: str, pos: int, length: int, name: str):
