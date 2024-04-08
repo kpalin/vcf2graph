@@ -22,7 +22,7 @@ VERSION = None
 LICENSE = 'MIT'
 # What packages are required for this module to be executed?
 REQUIRED = [
-    "pysam","networkx"
+    "pygraphviz","networkx"
 ]
 
 here = os.path.abspath(os.path.dirname(__file__))

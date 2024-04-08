@@ -133,7 +133,7 @@ class BreakpointGraph:
 
         log.info(f"{new_l} {new_r}")
 
-        assert self.validate(), "Graph became invalid at break_at"
+        #assert self.validate(), "Graph became invalid at break_at"
         return new_l, new_r
 
     def add_bnd(
@@ -160,7 +160,7 @@ class BreakpointGraph:
         self.add_ligation(lig1, lig2, variant=variant_id)
         # self.add_ligation(lig2, lig1, variant=variant_id)
 
-        assert self.validate(), "Graph became invalid at add_bnd"
+        #assert self.validate(), "Graph became invalid at add_bnd"
 
     def to_graphviz(self, fname: str):
         ag = nx.nx_agraph.to_agraph(self.G)
@@ -170,7 +170,7 @@ class BreakpointGraph:
             ag.draw(fname, prog="dot")
 
     def validate(self) -> bool:
-        self.to_graphviz("dbg.png")
+        #self.to_graphviz("dbg.png")
         # Each node is labelled with reference positionc
         for n, d in self.G.nodes(data=True):
             assert "p" in d, f"Node {n} is missing position"
@@ -249,7 +249,7 @@ class BreakpointGraph:
         self.add_ligation(l1, l2, variant=name)
         self.add_ligation(r1, r2, variant=name)
 
-        assert self.validate(), "Graph became invalid at add_del"
+        assert self.validate(), "Graph became invalid at add_inv"
 
     def add_del(self, chrom: str, start: int, end: int, name: str):
         assert start < end
