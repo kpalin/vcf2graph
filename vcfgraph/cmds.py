@@ -103,6 +103,29 @@ def create_graph(args):
     json.dump(g.cytoscape_data(), open(args.output, "wt"), indent=2)
 
 
+def report_ball_test(args):
+    import networkx as nx
+
+    g = nx.MultiGraph()
+    g.add_edge(1, 2, key=1, weight=1)
+    g.add_edge(2, 3, key=2, weight=20)
+    g.add_edge(2, 3, key=1, weight=1)
+
+    g.add_edge(1, 2, key=2, weight=3)
+
+    from .bpgraph import dijkstra_single_alternating
+
+    print("Real Dijkstra:")
+    print(nx.single_source_dijkstra(g, 1))
+    print("paths:", nx.single_source_dijkstra_path(g, 1))
+
+    print("Alternating Dijkstra:")
+    dist, pred, paths = dijkstra_single_alternating(g, 1)
+    print("Distances:", dist)
+    print("predecessors:", pred)
+    print("paths:", paths)
+
+
 def report_ball(args):
     g = BreakpointGraph(injson=args.graph)
     with open(args.output, "wt", encoding="utf-8") as outf:
@@ -111,7 +134,7 @@ def report_ball(args):
             pos = int(pos)
             for path in g.paths_from(chrom, pos):
                 log.info(str(path))
-                
+
                 path_name = f"{chrom}:{pos}:" + str(path)
-                #out_line = tgt_chrom, tgt_start, tgt_end, path_name, min_max_distance
-                outf.write("\t".join(map(str,path)) + "\n")
+                # out_line = tgt_chrom, tgt_start, tgt_end, path_name, min_max_distance
+                outf.write("\t".join(map(str, path)) + f"\t{path_name}\n")

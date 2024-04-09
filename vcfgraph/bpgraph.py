@@ -1,15 +1,12 @@
 from enum import Enum
 import json
 from math import floor
-from tempfile import NamedTemporaryFile
+
 from typing import Dict, List, Optional, Tuple
 import logging as log
 import networkx as nx
 
 from collections import namedtuple
-
-from networkx import EdgePartition
-from pygraphviz import Edge
 
 
 Node = namedtuple("Node", ("chrom", "pos", "is_p_side"))
@@ -21,14 +18,60 @@ def node_to_str(node: Node) -> str:
     return f"{node.chrom}:{node.pos}{'p' if node.is_p_side else 'q'}"
 
 
+def dijkstra_single_alternating(
+    G, source, max_distance=None, weight="weight"
+) -> Tuple[Dict, Dict, Dict]:
+    """
+    Applies modified Dijkstra's algorithm to find the shortest alternating key paths from a single
+    source node to all other nodes in a graph.
+
+    Args:
+        G (networkx.MultiGraph): The input graph.
+        source: The source node from which to find the shortest paths.
+        max_distance (float): The maximum distance allowed for a path.
+
+    Returns:
+        Tuple[Dict, Dict, Dict]: A tuple containing three dictionaries:
+            - distance: A dictionary mapping each node to its shortest distance from the source
+              node.
+            - predecessors: A dictionary mapping each node to its predecessor node in the shortest
+              path.
+            - paths: A dictionary mapping each node to the list of nodes in the shortest path from
+              the source node.
+
+    The predecessor and path dictionaries have lists of (u, k) tuples as values, where u is the
+    vertex and k is the key of the edge comming into u. No adjacent keys in the path are equal.
+    """
+    predecessors = {(source, None): [(source, None)]}
+    paths = {(source, None): [(source, None)]}
+
+    def _length(u, v, data):
+        return data[weight]
+
+    distance = _dijkstra_multisource_alternating(
+        G, [source], _length, predecessors, paths, max_distance
+    )
+    n_dist = {}
+    n_pred = {}
+    n_paths = {}
+    for (n, k), d in distance.items():
+        # assert that no adjacent keys in the path are equal
+        # assert that no adjacent keys in the path are equal
+        for i in range(1, len(paths[(n, k)])):
+            assert paths[(n, k)][i - 1][1] != paths[(n, k)][i][1]
+
+        if n not in n_dist or d < n_dist[n]:
+            n_dist[n] = d
+            n_pred[n] = predecessors[(n, k)]
+            n_paths[n] = paths[(n, k)]
+    # return distance, predecessors, paths
+    return n_dist, n_pred, n_paths
 
 
-
-
-def _dijkstra_multisource(
+def _dijkstra_multisource_alternating(
     G, sources, weight, pred=None, paths=None, cutoff=None, target=None
 ):
-    """Uses Dijkstra's algorithm to find shortest weighted paths and alternatig edge keys (colors) 
+    """Uses Dijkstra's algorithm to find shortest weighted paths and alternatig edge keys (colors)
 
     Parameters
     ----------
@@ -81,6 +124,7 @@ def _dijkstra_multisource(
     G_succ = G._adj  # For speed-up (and works for both directed and undirected graphs)
     from heapq import heappop, heappush
     from itertools import count
+
     push = heappush
     pop = heappop
     dist = {}  # dictionary of final distances
@@ -91,45 +135,48 @@ def _dijkstra_multisource(
     fringe = []
     for source in sources:
         seen[source] = 0
-        push(fringe, (0, next(c), -1, source))
+        push(fringe, (0, next(c), None, source))
     while fringe:
-        (d, _, to_v_color,v) = pop(fringe)
-        if v in dist:
+        (d, _, v_key, v) = pop(fringe)
+        if (v, v_key) in dist:
             continue  # already searched this node.
-        dist[v] = d
+        dist[(v, v_key)] = d
         if v == target:
             break
-        for u, e in G_succ[v].items():
-            vu_color = list(e.keys())[0]
-            if to_v_color==vu_color:
-                continue  # Require colorful path
-            cost = weight(v, u, e)
-            if cost is None:
-                continue
-            vu_dist = dist[v] + cost
-            if cutoff is not None:
-                if vu_dist > cutoff:
+        for u, e_bunch in G_succ[v].items():
+            for vu_key, e in e_bunch.items():
+                if v_key == vu_key:
+                    continue  # Require alternating keyed path
+                cost = weight(v, u, e)
+                if cost is None:
                     continue
-            if u in dist:
-                u_dist = dist[u]
-                if vu_dist < u_dist:
-                    raise ValueError("Contradictory paths found:", "negative weights?")
-                elif pred is not None and vu_dist == u_dist:
-                    pred[u].append(v)
-            elif u not in seen or vu_dist < seen[u]:
-                seen[u] = vu_dist
-                push(fringe, (vu_dist, next(c), vu_color,u))
-                if paths is not None:
-                    paths[u] = paths[v] + [u]
-                if pred is not None:
-                    pred[u] = [v]
-            elif vu_dist == seen[u]:
-                if pred is not None:
-                    pred[u].append(v)
+                vu_dist = dist[(v, v_key)] + cost
+                if cutoff is not None:
+                    if vu_dist > cutoff:
+                        continue
+                if (u, vu_key) in dist:
+                    u_dist = dist[(u, vu_key)]
+                    if vu_dist < u_dist:
+                        raise ValueError(
+                            "Contradictory paths found:", "negative weights?"
+                        )
+                    elif pred is not None and vu_dist == u_dist:
+                        pred[(u, vu_key)].append((v, v_key))
+                elif (u, vu_key) not in seen or vu_dist < seen[(u, vu_key)]:
+                    seen[(u, vu_key)] = vu_dist
+                    push(fringe, (vu_dist, next(c), vu_key, u))
+                    if paths is not None:
+                        paths[(u, vu_key)] = paths[(v, v_key)] + [(u, vu_key)]
+                    if pred is not None:
+                        pred[(u, vu_key)] = [(v, v_key)]
+                elif vu_dist == seen[(u, vu_key)]:
+                    if pred is not None:
+                        pred[(u, vu_key)].append((v, v_key))
 
     # The optional predecessor and path dictionaries can be accessed
     # by the caller via the pred and paths objects passed as arguments.
     return dist
+
 
 class BreakpointGraph:
     def __init__(self, injson: Optional[str] = None, fai: Optional[str] = None) -> None:
@@ -394,7 +441,7 @@ class BreakpointGraph:
         nV = nx.number_of_edges(uG)
         for s, t, k, v in uG.edges(keys=True, data="variant"):
             et = EdgeType(k)
-            #log.info(f"edge {s}->{t} key={k} variant={v}")
+            # log.info(f"edge {s}->{t} key={k} variant={v}")
             if et == EdgeType.SEQ:
                 length = abs(uG.nodes[t]["p"] - uG.nodes[s]["p"] + 1)
 
@@ -413,7 +460,7 @@ class BreakpointGraph:
         nV = nx.number_of_edges(uG)
         for s, t, k, v in uG.edges(keys=True, data="variant"):
             et = EdgeType(k)
-            #log.info(f"edge {s}->{t} key={k} variant={v}")
+            # log.info(f"edge {s}->{t} key={k} variant={v}")
             if et == EdgeType.SEQ:
                 length = abs(uG.nodes[t]["p"] - uG.nodes[s]["p"] + 1)
 
@@ -426,29 +473,20 @@ class BreakpointGraph:
 
         return uG
 
-            
     def paths_from(self, chrom: str, pos: int, max_distance: int = 2000000) -> List:
         pter_node, _ = self.get_break_at(chrom, pos)
-        
+
         uG = self.get_undirected()
-        #uG = self.get_lengthed()
+        # uG = self.get_lengthed()
         log.info(f"Distances to {pter_node}")
         # Calculate shortest paths from pter_node to all nodes
-        #predecessors, distance = nx.dijkstra_predecessor_and_distance(
-        #    uG, pter_node, weight="length", cutoff=max_distance
-        #)
-        predecessors={pter_node:[]}
-        paths={pter_node:[]}
-        
-        def _length(u,v,data):
-            return min(d["length"] for d in data.values())
-        distance=_dijkstra_multisource(uG,[pter_node],_length,predecessors,paths,max_distance)
-    
-        
-        # Order to descending order of distance 
+
+        distance, predecessors, paths = dijkstra_single_alternating(
+            uG, pter_node, max_distance, weight="length"
+        )
+        # Order to descending order of distance
         dist_descending = sorted(distance.items(), key=lambda x: x[1], reverse=True)
 
-        
         worms = {}
         regions = []
 
@@ -468,64 +506,70 @@ class BreakpointGraph:
                             pred = t
                             pred_edge = uG[s][t][k]
 
-                    #log.info((s, t, k, v))
+                    # log.info((s, t, k, v))
 
             return pred, pred_edge
 
-
         if False:
-            apuG=self.G.copy()
+            apuG = self.G.copy()
             for n in apuG.edges:
-                apuG.edges[n]["label"]=apuG.edges[n].get("variant","seq")
+                apuG.edges[n]["label"] = apuG.edges[n].get("variant", "seq")
             for n in apuG.nodes:
-                apuG.nodes[n]["label"]=n+":"+str(distance.get(n,-1))
-                
-                
+                apuG.nodes[n]["label"] = n + ":" + str(distance.get(n, -1))
+
             ag = nx.nx_agraph.to_agraph(apuG.subgraph(distance.keys()))
             ag.write("subgraph_directed.dot")
 
-            apuG=uG.copy()
+            apuG = uG.copy()
             for n in apuG.edges:
-                apuG.edges[n]["label"]=apuG.edges[n].get("variant","seq")+":"+str(apuG.edges[n].get("length","-1"))
+                apuG.edges[n]["label"] = (
+                    apuG.edges[n].get("variant", "seq")
+                    + ":"
+                    + str(apuG.edges[n].get("length", "-1"))
+                )
             for n in apuG.nodes:
-                apuG.nodes[n]["label"]=n+":"+str(distance.get(n,-1))
+                apuG.nodes[n]["label"] = n + ":" + str(distance.get(n, -1))
             ag = nx.nx_agraph.to_agraph(apuG.subgraph(distance.keys()))
             ag.write("subgraph_undirected.dot")
-        
+
         seen_nodes = set()
-        report_regions=[]
+        report_regions = []
         for node, node_dist in dist_descending:
             region_name = [f"{node_dist}bp:{node}"]
-            regions=[]
-            node_dist = floor(
-                node_dist
-            )  
-            if node_dist==0 or node in seen_nodes:
+            regions = []
+            node_dist = floor(node_dist)
+            if node_dist == 0 or node in seen_nodes:
                 continue
-            
+
             log.info(f"Starting from {node}")
-            
-            while distance[node]>0:
+
+            while distance[node] > 0:
                 seen_nodes.add(node)
-                pred =predecessors[node][0]
-                pred_edge_type,pred_edge = min(uG[node][pred].items(),key=lambda x:x[1]["length"])
-                
-                if pred_edge_type == EdgeType.LIG.value and pred_edge.get("variant")!="ref":
+                pred = predecessors[node][0]
+                pred_edge_type, pred_edge = min(
+                    uG[node][pred].items(), key=lambda x: x[1]["length"]
+                )
+
+                if (
+                    pred_edge_type == EdgeType.LIG.value
+                    and pred_edge.get("variant") != "ref"
+                ):
                     region_name.append(pred_edge["variant"])
-                elif pred_edge_type==EdgeType.SEQ.value:
-                    start,end = list(sorted([uG.nodes[node]["p"],uG.nodes[pred]["p"]]))
-                    regions.append((uG.nodes[node]["c"],start,end))
-                    
-                
-                
-                log.info(f"{node}:{node_dist}->{pred}:{distance[pred]} {pred_edge_type} {pred_edge} (towards {pter_node}) ")
-                node=pred
+                elif pred_edge_type == EdgeType.SEQ.value:
+                    start, end = list(
+                        sorted([uG.nodes[node]["p"], uG.nodes[pred]["p"]])
+                    )
+                    regions.append((uG.nodes[node]["c"], start, end))
+
+                log.info(
+                    f"{node}:{node_dist}->{pred}:{distance[pred]} {pred_edge_type} {pred_edge} (towards {pter_node}) "
+                )
+                node = pred
             region_name = ":".join(region_name)
-            report_regions.extend(list(r)+[region_name] for r in regions)
-            
+            report_regions.extend(list(r) + [region_name] for r in regions)
 
         return report_regions
-            
+
         for node, node_dist in dist_descending:
             node_dist = floor(
                 node_dist
@@ -565,21 +609,23 @@ class BreakpointGraph:
                 r = nData["c"], s_pos, e_pos, node_dist + dist_remain
             regions.append(r)
 
-            log.info(f"Got extra {dist_remain}bp from node {node} which is {node_dist} away from {pter_node}. {str(r)}")
+            log.info(
+                f"Got extra {dist_remain}bp from node {node} which is {node_dist} away from {pter_node}. {str(r)}"
+            )
             log.info(f"Predecessor is {pred} {str(pred_edge)}")
             # Trace the back to the source position
             while pred is not None:
                 node = pred
                 if node in added:
-                    break # Quit, if we've aready seen this node
+                    break  # Quit, if we've aready seen this node
                 else:
                     added.add(node)
 
                 pred, pred_edge = _select_predecessor(node, predecessors[node])
                 log.info(f"Next predecessor is {pred} {str(pred_edge)}")
                 if pred is None:
-                    break # Quit if we're at the origin node
-                
+                    break  # Quit if we're at the origin node
+
                 nData = uG.nodes[node]
                 pData = uG.nodes[pred]
 
@@ -596,7 +642,7 @@ class BreakpointGraph:
                         sv_name = pred_edge["variant"]
                         r = f"{pred}-{node}:{sv_name}"
                         regions.append(r)
-                
+
         # for end_node, path in s_paths.items():
         #     cur_chrom = uG[pter_node]["c"]
         #     cur_pos = uG[pter_node]["p"]
