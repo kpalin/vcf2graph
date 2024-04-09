@@ -29,6 +29,21 @@
                 "--vcf",
                 "data/example-4.1-bnd.vcf"
             ]
+        },
+        {
+            "name": "Python:Span",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "vcfgraph",
+            "args": [
+                "--verbose",
+                "span",
+                "--graph",
+                "/mnt/cgnano/projects/chameleon/graphs/My6394m6_23_0171.cuddlysv.somatic.filtered.100bp.json",
+                "--max",
+                "10000",
+                "chr19:14486619"
+            ]
         }
     ]
 }

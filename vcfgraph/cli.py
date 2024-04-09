@@ -1,5 +1,5 @@
 from argparse import ArgumentParser
-from .cmds import create_graph
+from .cmds import create_graph, report_ball
 import sys
 
 
@@ -32,6 +32,21 @@ def main(argv=None):
     )
     parser_create.add_argument("--output", help="Output file", default="/dev/stdout")
     parser_create.set_defaults(func=create_graph)
+
+    parser_ball = subparsers.add_parser(
+        "span", help="Calculate distances from given genomic position after SVs"
+    )
+    parser_ball.add_argument("--graph", help="Input graph", required=True)
+    parser_ball.add_argument(
+        "--max", help="Maximum distance to report. (Radius of the ball)"
+    )
+    parser_ball.add_argument("--output", help="Output file", default="/dev/stdout")
+    parser_ball.add_argument(
+        "position",
+        help="Genomic positions from where to calculate the paths/distances. (e.g. chr1:123)",
+        nargs="+",
+    )
+    parser_ball.set_defaults(func=report_ball)
 
     #    parser.add_argument('name', help="The user's name.")
     argv = parser.parse_args(argv)

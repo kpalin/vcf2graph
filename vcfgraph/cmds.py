@@ -101,3 +101,17 @@ def create_graph(args):
     if args.dot:
         g.to_graphviz(args.dot)
     json.dump(g.cytoscape_data(), open(args.output, "wt"), indent=2)
+
+
+def report_ball(args):
+    g = BreakpointGraph(injson=args.graph)
+    with open(args.output, "wt", encoding="utf-8") as outf:
+        for pos_str in args.position:
+            chrom, pos = pos_str.strip().split(":")
+            pos = int(pos)
+            for path in g.paths_from(chrom, pos):
+                log.info(str(path))
+                
+                path_name = f"{chrom}:{pos}:" + str(path)
+                #out_line = tgt_chrom, tgt_start, tgt_end, path_name, min_max_distance
+                outf.write("\t".join(map(str,path)) + "\n")
