@@ -38,7 +38,10 @@ def main(argv=None):
     )
     parser_ball.add_argument("--graph", help="Input graph", required=True)
     parser_ball.add_argument(
-        "--max", help="Maximum distance to report. (Radius of the ball)"
+        "--max",
+        help="Maximum distance to report. (Radius of the ball)",
+        default=2000000,
+        type=int,
     )
     parser_ball.add_argument("--output", help="Output file", default="/dev/stdout")
     parser_ball.add_argument(

@@ -533,41 +533,123 @@ class BreakpointGraph:
             ag.write("subgraph_undirected.dot")
 
         seen_nodes = set()
-        report_regions = []
+        report_regions = {}
         for node, node_dist in dist_descending:
-            region_name = [f"{node_dist}bp:{node}"]
-            regions = []
-            node_dist = floor(node_dist)
-            if node_dist == 0 or node in seen_nodes:
+            if node in seen_nodes:
                 continue
 
+            regions = []
+            node_dist = floor(node_dist)
+
+            path = paths[node]
+
+            region_name = []
+            for point_idx in reversed(range(len(path))):
+                if point_idx == 0:
+                    continue
+                point_node, point_key = path[point_idx]
+                seen_nodes.add(point_node)
+                point_key = EdgeType(point_key) if point_key is not None else None
+                point_data = uG.nodes[point_node]
+
+                source_node = path[point_idx - 1][0]
+                source_data = uG.nodes[source_node]
+                e_data = uG[point_node][source_node][point_key.value]
+                e_name = (
+                    e_data["variant"]
+                    if "variant" in e_data
+                    else f"{point_data['c']}:{point_data['p']}->{source_data['c']}:{source_data['p']}"
+                )
+                region_name.append(e_name)
+            region_name = ":".join(region_name)
+
+            for point_idx in reversed(range(len(path))):
+                if point_idx == 0:
+                    continue
+                point_node, point_key = path[point_idx]
+                seen_nodes.add(point_node)
+                point_key = EdgeType(point_key) if point_key is not None else None
+                point_data = uG.nodes[point_node]
+
+                source_node = path[point_idx - 1][0]
+                source_data = uG.nodes[source_node]
+                e_data = uG[point_node][source_node][point_key.value]
+
+                if point_idx == (len(path) - 1):
+                    # If we came to to this node with LIG link, we can extend further with the SEQ one
+                    if point_key == EdgeType.LIG:
+                        # TODO: Confirm enough chromosome left
+                        remain_dist = max_distance - node_dist
+                        other_end = (
+                            point_data["p"]
+                            + (1 if point_data["is_pter"] else -1) * remain_dist
+                        )
+                        s_pos, e_pos = list(sorted([point_data["p"], other_end]))
+                        r_chrom = point_data["c"]
+                        r_name = e_data["variant"] + ":tail"
+                        regions.append((r_chrom, s_pos, e_pos, r_name, max_distance))
+                    else:
+                        # these are either to end of chromosome or next to reference ligation.
+                        break
+                        # log.warning(f"Probably should be here with {point_node}:{point_key} on {str(path)}")
+                        # assert False,f"Probably should be here with {point_node}:{point_key} on {str(path)}"
+                elif point_idx > 0:
+                    source_node = path[point_idx - 1][0]
+                    source_data = uG.nodes[source_node]
+                    e_data = uG[point_node][source_node][point_key.value]
+                    log.info(e_data)
+                    if point_key == EdgeType.SEQ:
+                        assert (
+                            source_data["c"] == point_data["c"]
+                        ), f"Bad SEQ edge {point_node} {source_node} {e_data}"
+
+                        s_pos, e_pos = list(sorted([point_data["p"], source_data["p"]]))
+                        r_chrom = point_data["c"]
+                        r_name = f"{e_data['length']}bp"
+                        regions.append(
+                            (r_chrom, s_pos, e_pos, r_name, distance[point_node])
+                        )
+                    elif point_key == EdgeType.LIG:
+                        r = regions.pop()
+                        new_r = tuple(
+                            list(r[:3]) + [r[3] + ":" + e_data["variant"]] + list(r[4:])
+                        )
+                        log.info(f"{r} to {new_r}")
+                        regions.append(new_r)
+                    else:
+                        log.warning(
+                            f"Why here  with {point_node}:{point_key} - {source_node} on {str(path)}"
+                        )
+            if len(regions) > 0:
+                report_regions[region_name] = regions
             log.info(f"Starting from {node}")
 
-            while distance[node] > 0:
-                seen_nodes.add(node)
-                pred = predecessors[node][0]
-                pred_edge_type, pred_edge = min(
-                    uG[node][pred].items(), key=lambda x: x[1]["length"]
-                )
+            # while distance[node] > 0:
+            #     seen_nodes.add(node)
+            #     pred = predecessors[node][0]
+            #     pred_edge_type, pred_edge = min(
+            #         uG[node][pred].items(), key=lambda x: x[1]["length"]
+            #     )
 
-                if (
-                    pred_edge_type == EdgeType.LIG.value
-                    and pred_edge.get("variant") != "ref"
-                ):
-                    region_name.append(pred_edge["variant"])
-                elif pred_edge_type == EdgeType.SEQ.value:
-                    start, end = list(
-                        sorted([uG.nodes[node]["p"], uG.nodes[pred]["p"]])
-                    )
-                    regions.append((uG.nodes[node]["c"], start, end))
+            #     if (
+            #         pred_edge_type == EdgeType.LIG.value
+            #         and pred_edge.get("variant") != "ref"
+            #     ):
+            #         region_name.append(pred_edge["variant"])
+            #     elif pred_edge_type == EdgeType.SEQ.value:
+            #         start, end = list(
+            #             sorted([uG.nodes[node]["p"], uG.nodes[pred]["p"]])
+            #         )
+            #         regions.append((uG.nodes[node]["c"], start, end))
 
-                log.info(
-                    f"{node}:{node_dist}->{pred}:{distance[pred]} {pred_edge_type} {pred_edge} (towards {pter_node}) "
-                )
-                node = pred
-            region_name = ":".join(region_name)
-            report_regions.extend(list(r) + [region_name] for r in regions)
+            #     log.info(
+            #         f"{node}:{node_dist}->{pred}:{distance[pred]} {pred_edge_type} {pred_edge} (towards {pter_node}) "
+            #     )
+            #     node = pred
+            # region_name = ":".join(region_name)
+            # report_regions.extend(list(r) + [region_name] for r in regions)
 
+        log.info(report_regions)
         return report_regions
 
         for node, node_dist in dist_descending:

@@ -132,9 +132,13 @@ def report_ball(args):
         for pos_str in args.position:
             chrom, pos = pos_str.strip().split(":")
             pos = int(pos)
-            for path in g.paths_from(chrom, pos):
+            for path_name, path in g.paths_from(
+                chrom, pos, max_distance=args.max
+            ).items():
                 log.info(str(path))
 
-                path_name = f"{chrom}:{pos}:" + str(path)
+                # path_name = f"{chrom}:{pos}:" + str(path)
                 # out_line = tgt_chrom, tgt_start, tgt_end, path_name, min_max_distance
-                outf.write("\t".join(map(str, path)) + f"\t{path_name}\n")
+                outf.writelines(
+                    "\t".join(map(str, r)) + f"\t{path_name}\n" for r in path
+                )
