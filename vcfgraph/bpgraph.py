@@ -1,6 +1,7 @@
 from enum import Enum
+from functools import cached_property
 import json
-from math import floor
+from math import floor, inf
 
 from typing import Dict, List, Optional, Tuple
 import logging as log
@@ -189,6 +190,22 @@ class BreakpointGraph:
         if fai:
             self.add_reference_from_file(fai)
         assert self.validate(), "Graph is invalid"
+
+    @cached_property
+    def chrom_ends(self) -> Dict[str, Tuple[str, str, int]]:
+        "Return dictionary of {chromosome:(first_node,last_node,chromosome length)}"
+        min_chr, max_chr = {}, {}
+        for n_name, n_data in self.G.nodes(data=True):
+            c = n_data["c"]
+            p = n_data["p"]
+            if p < min_chr.get(c, (inf, None))[0]:
+                min_chr[c] = (p, n_name)
+            if p > min_chr.get(c, (-1, None))[0]:
+                max_chr[c] = (p, n_name)
+        return {
+            c: (min_chr[c][1], max_chr[c][1], (max_chr[c][0] - max_chr[c][0]))
+            for c in max_chr
+        }
 
     def add_reference_from_file(self, fname: str):
         for ref_line in open(fname, "rt"):
@@ -454,25 +471,6 @@ class BreakpointGraph:
 
         return uG
 
-    def get_lengthed(self) -> nx.MultiDiGraph:
-        assert False
-        uG = self.G.copy()
-        nV = nx.number_of_edges(uG)
-        for s, t, k, v in uG.edges(keys=True, data="variant"):
-            et = EdgeType(k)
-            # log.info(f"edge {s}->{t} key={k} variant={v}")
-            if et == EdgeType.SEQ:
-                length = abs(uG.nodes[t]["p"] - uG.nodes[s]["p"] + 1)
-
-            elif et == EdgeType.LIG:
-                length = 0.0 if v == "ref" else 1.0 / nV
-            else:
-                assert False, f"How on earth did you get here with edge {s}->{t} key={k} variant={v}"
-
-            uG.edges[(s, t, k)]["length"] = length
-
-        return uG
-
     def paths_from(self, chrom: str, pos: int, max_distance: int = 2000000) -> List:
         pter_node, _ = self.get_break_at(chrom, pos)
 
@@ -510,7 +508,7 @@ class BreakpointGraph:
 
             return pred, pred_edge
 
-        if False:
+        if True:
             apuG = self.G.copy()
             for n in apuG.edges:
                 apuG.edges[n]["label"] = apuG.edges[n].get("variant", "seq")
@@ -533,7 +531,18 @@ class BreakpointGraph:
             ag.write("subgraph_undirected.dot")
 
         seen_nodes = set()
-        report_regions = {}
+        p = uG.nodes[pter_node]["p"]
+        report_regions = {
+            "refp": [
+                (
+                    uG.nodes[pter_node]["c"],
+                    max(0, p - max_distance),
+                    p,
+                    "ref:tail",
+                    max_distance,
+                )
+            ]
+        }
         for node, node_dist in dist_descending:
             if node in seen_nodes:
                 continue
@@ -578,20 +587,48 @@ class BreakpointGraph:
                 if point_idx == (len(path) - 1):
                     # If we came to to this node with LIG link, we can extend further with the SEQ one
                     if point_key == EdgeType.LIG:
-                        # TODO: Confirm enough chromosome left
                         remain_dist = max_distance - node_dist
                         other_end = (
                             point_data["p"]
                             + (1 if point_data["is_pter"] else -1) * remain_dist
                         )
+                        if point_data["is_pter"]:
+                            other_end = point_data["p"] + remain_dist
+                        else:
+                            other_end = point_data["p"] - remain_dist
+
                         s_pos, e_pos = list(sorted([point_data["p"], other_end]))
                         r_chrom = point_data["c"]
                         r_name = e_data["variant"] + ":tail"
                         regions.append((r_chrom, s_pos, e_pos, r_name, max_distance))
                     else:
-                        # these are either to end of chromosome or next to reference ligation.
+                        remain_dist = max_distance - distance[point_node]
+                        if point_data["is_pter"]:
+                            s_pos, e_pos = (
+                                max(0, point_data["p"] - remain_dist),
+                                source_data["p"],
+                            )
+                        else:
+                            s_pos, e_pos = (
+                                source_data["p"],
+                                min(
+                                    point_data["p"] + remain_dist,
+                                    self.chrom_ends[point_data["c"]][2],
+                                ),
+                            )
+                        s_pos, e_pos = list(sorted([point_data["p"], source_data["p"]]))
+                        r_chrom = point_data["c"]
+                        r_name = f"{e_data['length']}bpDangle"
+
+                        assert s_pos <= e_pos
+                        regions.append(
+                            (r_chrom, s_pos, e_pos, r_name, distance[point_node])
+                        )
+                        log.info(
+                            f"Dangling end {point_node}:{point_key} dist {distance[point_node]} on {region_name} {str(path)} "
+                        )
                         break
-                        # log.warning(f"Probably should be here with {point_node}:{point_key} on {str(path)}")
+
                         # assert False,f"Probably should be here with {point_node}:{point_key} on {str(path)}"
                 elif point_idx > 0:
                     source_node = path[point_idx - 1][0]

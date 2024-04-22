@@ -39,10 +39,10 @@
                 "--verbose",
                 "span",
                 "--graph",
-                "/mnt/cgnano/projects/chameleon/graphs/My6394m6_23_0171.cuddlysv.somatic.filtered.100bp.json",
+                "/mnt/cgnano/projects/chameleon/graphs/AIP828_16_0943.cuddlysv.somatic.filtered.100bp.json",
                 "--max",
-                "10000",
-                "chr19:14486619"
+                "2000000",
+                "chr14:62422848"
             ]
         }
     ]
