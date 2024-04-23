@@ -205,3 +205,12 @@ def report_ball(args):
                 outf.writelines(
                     "\t".join(map(str, r)) + f"\t{path_name}\n" for r in path
                 )
+
+
+def report_all_pairs(args):
+    g = BreakpointGraph(injson=args.graph)
+    with open(args.output, "wt", encoding="utf-8") as outf:
+        outf.writelines(
+            "\t".join(map(str, r)) + "\n"
+            for r in g.all_pairs_shortest(max_distance=args.max)
+        )

@@ -3,6 +3,7 @@ from functools import cached_property
 import json
 from math import floor, inf
 
+from multiprocessing import process
 from typing import Dict, List, Optional, Tuple
 import logging as log
 import networkx as nx
@@ -471,7 +472,119 @@ class BreakpointGraph:
 
         return uG
 
-    def paths_from(self, chrom: str, pos: int, max_distance: int = 2000000) -> List:
+    def all_pairs_shortest(self, max_distance: int = 2000000):
+        """Find all genomic regions that are within max_distance from each other."""
+
+        uG = self.get_undirected()
+
+        ret_bedpe = []
+        log.warning("Do implement better all pairs reporting. ")
+        processed_nodes = set()
+        for qnode, data in uG.nodes.items():
+            processed_nodes.add(qnode)
+            if data["is_pter"]:
+                # Only calculate distances to the ends of reference regions
+                continue
+            chrom, end_pos = data["c"], data["p"]
+
+            # Get the reference region for the key node
+            pnode = [
+                pnode
+                for pnode, ndata in uG[qnode].items()
+                if EdgeType.SEQ.value in ndata
+            ]
+            assert (
+                len(pnode) == 1
+            ), f"Reference region should have an other end. not so for  {qnode}"
+            pnode = pnode[0]
+            start_pos = uG.nodes[pnode]["p"]
+            region_length = end_pos - start_pos + 1
+            distance, predecessors, paths = dijkstra_single_alternating(
+                uG, qnode, max_distance + region_length, weight="length"
+            )
+
+            # Nodes already reported for this qnode
+            region_reported_nodes = {qnode, pnode}
+            for onode, o_distance in distance.items():
+                if onode in region_reported_nodes:
+                    continue
+                # Don't report the same distance twice
+                # if onode in processed_nodes:
+                #    continue
+                pre_node, pn_type = predecessors[onode][0]
+                # log.info(str((pre_node, pn_type)))
+                if EdgeType.LIG.value in uG[onode][pre_node]:
+                    # Only process region when finding the distance to start of it
+
+                    o_strand = "+" if uG.nodes[onode]["is_pter"] else "-"
+                    o_chrom = uG.nodes[onode]["c"]
+                    o_start = uG.nodes[onode]["p"]
+                    other_end_node = [
+                        other_end_node
+                        for other_end_node, ndata in uG[onode].items()
+                        if EdgeType.SEQ.value in ndata
+                    ][0]
+
+                    o_end = uG.nodes[other_end_node]["p"]
+                    o_start, o_end = list(sorted([o_start, o_end]))
+
+                    # o_region_length = o_end - o_start + 1
+                    # o_distance -= o_region_length
+
+                    if paths[onode][1] == pnode:
+                        # First step on the path from qnode is to pnode
+                        strand = "-"
+                        o_distance -= end_pos - start_pos + 1
+                    else:
+                        strand = "+"
+
+                    # Need to recheck here, since we scan extra far due to the
+                    if o_distance > max_distance:
+                        continue
+
+                    if chrom == o_chrom:
+                        if end_pos <= o_start:
+                            ref_distance = o_start - end_pos - 1
+                        else:
+                            ref_distance = start_pos - o_end - 1
+
+                        assert (
+                            ref_distance >= 0
+                        ), f"Why is reference distance less than zero: {onode}"
+
+                        # Skip regions that are as far as expected by the reference
+                        if o_distance >= ref_distance:
+                            continue
+
+                    bedpe = (
+                        chrom,
+                        start_pos,
+                        end_pos,
+                        o_chrom,
+                        o_start,
+                        o_end,
+                        ".",
+                        int(o_distance),
+                        strand,
+                        o_strand,
+                    )
+                    ret_bedpe.append(bedpe)
+
+        return ret_bedpe
+
+    def paths_from(
+        self, chrom: str, pos: int, max_distance: int = 2000000
+    ) -> Dict[str, List[Tuple[str, int, int, str, int]]]:
+        """Find all genomic regions within max_distance of chrom:pos. The distances are the shortest
+        possible in the breakpoint graph.
+
+        Args:
+            chrom (str): _description_ pos (int): _description_ max_distance (int, optional):
+            _description_. Defaults to 2000000.
+
+        Returns:
+            List: _description_
+        """
         pter_node, _ = self.get_break_at(chrom, pos)
 
         uG = self.get_undirected()
@@ -508,7 +621,7 @@ class BreakpointGraph:
 
             return pred, pred_edge
 
-        if True:
+        if False:
             apuG = self.G.copy()
             for n in apuG.edges:
                 apuG.edges[n]["label"] = apuG.edges[n].get("variant", "seq")
@@ -661,152 +774,8 @@ class BreakpointGraph:
                 report_regions[region_name] = regions
             log.info(f"Starting from {node}")
 
-            # while distance[node] > 0:
-            #     seen_nodes.add(node)
-            #     pred = predecessors[node][0]
-            #     pred_edge_type, pred_edge = min(
-            #         uG[node][pred].items(), key=lambda x: x[1]["length"]
-            #     )
-
-            #     if (
-            #         pred_edge_type == EdgeType.LIG.value
-            #         and pred_edge.get("variant") != "ref"
-            #     ):
-            #         region_name.append(pred_edge["variant"])
-            #     elif pred_edge_type == EdgeType.SEQ.value:
-            #         start, end = list(
-            #             sorted([uG.nodes[node]["p"], uG.nodes[pred]["p"]])
-            #         )
-            #         regions.append((uG.nodes[node]["c"], start, end))
-
-            #     log.info(
-            #         f"{node}:{node_dist}->{pred}:{distance[pred]} {pred_edge_type} {pred_edge} (towards {pter_node}) "
-            #     )
-            #     node = pred
-            # region_name = ":".join(region_name)
-            # report_regions.extend(list(r) + [region_name] for r in regions)
-
         log.info(report_regions)
         return report_regions
-
-        for node, node_dist in dist_descending:
-            node_dist = floor(
-                node_dist
-            )  # Clean away the fractional distances used to optimize away the SV:s
-            assert uG.has_edge(node, predecessors[node][0])
-            if node in added:
-                continue
-            else:
-                added.add(node)
-            pred, pred_edge = _select_predecessor(node, predecessors[node])
-            if pred is None:
-                continue
-
-            nData = uG.nodes[node]
-            pData = uG.nodes[pred]
-
-            # The furthest node to this direction.
-            if pred_edge["key"] == EdgeType.SEQ.value:
-                # If the edge leading to the most remote node was sequence, we are at the end of the chromosome
-                s_pos, e_pos = list(sorted([nData["p"], pData["p"]]))
-                assert nData["c"] == pData["c"]
-                r = nData["c"], s_pos, e_pos, node_dist
-            else:
-                # We are next to an unused SEQ edge that we can use to get to the max_distance limit
-                end_node, edge_data = [
-                    (t, d)
-                    for s, t, k, d in uG.edges(node, data=True, keys=True)
-                    if k == EdgeType.SEQ.value
-                ].pop()
-                eData = uG.nodes[end_node]
-                dist_remain = max_distance - floor(node_dist)
-                assert dist_remain < edge_data["length"]
-                if eData["p"] > nData["p"]:
-                    s_pos, e_pos = nData["p"], nData["p"] + dist_remain
-                else:
-                    s_pos, e_pos = nData["p"] - dist_remain, nData["p"]
-                r = nData["c"], s_pos, e_pos, node_dist + dist_remain
-            regions.append(r)
-
-            log.info(
-                f"Got extra {dist_remain}bp from node {node} which is {node_dist} away from {pter_node}. {str(r)}"
-            )
-            log.info(f"Predecessor is {pred} {str(pred_edge)}")
-            # Trace the back to the source position
-            while pred is not None:
-                node = pred
-                if node in added:
-                    break  # Quit, if we've aready seen this node
-                else:
-                    added.add(node)
-
-                pred, pred_edge = _select_predecessor(node, predecessors[node])
-                log.info(f"Next predecessor is {pred} {str(pred_edge)}")
-                if pred is None:
-                    break  # Quit if we're at the origin node
-
-                nData = uG.nodes[node]
-                pData = uG.nodes[pred]
-
-                if pred_edge["key"] == EdgeType.SEQ.value:
-                    # Report sequence edges as is
-                    s_pos, e_pos = list(sorted([nData["p"], pData["p"]]))
-                    assert nData["c"] == pData["c"]
-                    r = nData["c"], s_pos, e_pos, node_dist
-                    regions.append(r)
-                else:  # Ligation edge
-                    if pred_edge["variant"] == "ref":
-                        pass
-                    else:
-                        sv_name = pred_edge["variant"]
-                        r = f"{pred}-{node}:{sv_name}"
-                        regions.append(r)
-
-        # for end_node, path in s_paths.items():
-        #     cur_chrom = uG[pter_node]["c"]
-        #     cur_pos = uG[pter_node]["p"]
-        #     # Length of path up to now
-        #     up_to_length = 0
-        #     for si in range(len(path) - 1):
-        #         s = path[si]
-        #         t = path[si + 1]
-        #         edge = uG[s][t]
-        #         assert len(edge) == 1, (s, t, str(edge))
-
-        #         if EdgeType.SEQ.value in edge:
-        #             up_to_length += edge[EdgeType.SEQ.value]["length"]
-
-        #             if cur_chrom == uG[s]["c"] and cur_pos == (uG[s]["p"] - 1):
-        #                 cur_pos = uG[s]["p"]
-        #                 log.info()
-
-        #             region = (uG[s]["c"], uG[s]["p"], uG[t]["p"], up_to_length)
-
-        #             regions.setdefault(pter_node, list()).append(region)
-        #         elif EdgeType.LIG.value in edge:
-        #             lig_edge = edge[EdgeType.LIG.value]
-
-        #             if lig_edge["variant"] == "ref":
-        #                 pass
-        #             else:
-        #                 sv = (
-        #                     uG[s]["c"],
-        #                     uG[s]["p"],
-        #                     uG[t]["c"],
-        #                     uG[t]["p"],
-        #                     lig_edge["variant"],
-        #                 )
-        #                 worms.setdefault(pter_node, list()).append(sv)
-
-        #         else:
-        #             assert False
-        #         pass
-
-        # pass
-        # # import matplotlib.pyplot as plt
-        # # nx.draw_spring(uG)
-        # # plt.savefig("spring.pdf")
-        return regions
 
     def style(self) -> Dict:
         # the stylesheet for the graph

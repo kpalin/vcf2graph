@@ -44,6 +44,20 @@
                 "2000000",
                 "chr14:62422848"
             ]
+        },
+        {
+            "name": "Python:Pairs",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "vcfgraph",
+            "args": [
+                "--verbose",
+                "all_pairs",
+                "--graph",
+                "/mnt/cgnano/projects/chameleon/tmp/c56_1_5395.cuddlysv.somatic.filtered.wEND.sample.vcf.g.json",
+                "--max",
+                "2000000"
+            ]
         }
     ]
 }

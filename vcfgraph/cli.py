@@ -1,5 +1,5 @@
 from argparse import ArgumentParser
-from .cmds import create_graph, report_ball
+from .cmds import create_graph, report_ball, report_all_pairs
 import sys
 
 
@@ -53,6 +53,23 @@ def main(argv=None):
         nargs="+",
     )
     parser_ball.set_defaults(func=report_ball)
+
+    parser_pairs = subparsers.add_parser(
+        "all_pairs",
+        help="Calculate (minimum) distances between all (connected) pairs of genomic regions",
+    )
+    parser_pairs.add_argument("--graph", help="Input graph", required=True)
+    parser_pairs.add_argument(
+        "--max",
+        help="Maximum distance to report. (Radius of the ball)",
+        default=2000000,
+        type=int,
+    )
+    parser_pairs.add_argument(
+        "--output", help="Output bedpe file", default="/dev/stdout"
+    )
+
+    parser_pairs.set_defaults(func=report_all_pairs)
 
     #    parser.add_argument('name', help="The user's name.")
     argv = parser.parse_args(argv)
