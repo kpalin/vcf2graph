@@ -28,6 +28,9 @@ def main(argv=None):
         "--vcf", help="VCF file with the structural variants to include"
     )
     parser_create.add_argument(
+        "--bedpe", help="VCF file with the structural variants to include"
+    )
+    parser_create.add_argument(
         "--dot", help="Dot output for the graph. Either dot or laid out figure"
     )
     parser_create.add_argument("--output", help="Output file", default="/dev/stdout")

@@ -431,7 +431,7 @@ class BreakpointGraph:
         self.add_ligation(l1, l2, variant=name)
         self.add_ligation(r1, r2, variant=name)
 
-        assert self.validate(), "Graph became invalid at add_inv"
+        # assert self.validate(), "Graph became invalid at add_inv"
 
     def add_del(self, chrom: str, start: int, end: int, name: str):
         assert start < end
@@ -439,7 +439,7 @@ class BreakpointGraph:
         _, r2 = self.get_break_at(chrom, end - 1)
         self.add_ligation(l1, r2, variant=name)
         # self.add_ligation(r2, l1, variant=name)
-        assert self.validate(), "Graph became invalid at add_del"
+        # assert self.validate(), "Graph became invalid at add_del"
 
     def add_ins(self, chrom: str, pos: int, length: int, name: str):
         log.info(

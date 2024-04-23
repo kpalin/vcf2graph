@@ -1,3 +1,4 @@
+from argparse import ArgumentError
 import json
 import logging as log
 import re
@@ -50,7 +51,7 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
     elif "SVTYPE=DEL" in INFO:
         LEN = abs(get_sv_length(REF, ALT, INFO))
         start = int(POS)
-        end = start + LEN - 1
+        end = start + LEN + 1
         g.add_del(CHROM, start, end, ID)
     elif "SVTYPE=INS" in INFO:
         g.add_ins(CHROM, int(POS), None, ID)
@@ -79,23 +80,85 @@ def get_sv_length(REF, ALT, INFO):
     return LEN
 
 
+def parse_bedpe_variant(g: BreakpointGraph, bedpe_line: str) -> None:
+    parts = bedpe_line.strip().split()
+    if len(parts) == 0:
+        return
+    CHROM1, BEGIN1, END1, CHROM2, BEGIN2, END2, ID, _, STRAND1, STRAND2, SVTYPE = parts[
+        :11
+    ]
+
+    POS1, POS2 = (
+        (int(BEGIN1) + int(END1)) // 2,
+        (int(BEGIN2) + int(END2)) // 2,
+    )  # Zero based coordinates in bedpe
+    log.info(f"Adding: {CHROM1}:{POS1} <-> {CHROM2}:{POS2}")
+
+    if ID == ".":
+        ID = f"{CHROM1}:{BEGIN1}:{CHROM2}:{BEGIN2}:{SVTYPE}"
+
+    if CHROM1 == CHROM2 and POS2 <= POS1 and SVTYPE == "DEL":
+        log.warning("Overlapping breakends:" + " ".join(parts))
+        return None
+    if SVTYPE in ("BND", "TRE"):
+        left1 = STRAND1 == "+"
+        left2 = STRAND2 == "+"
+        if not left1:
+            POS1 += 1
+        if not left2:
+            POS2 += 1
+        assert STRAND1 in "+-" and STRAND2 in "+-", (STRAND1, STRAND2, ID)
+        g.add_bnd(CHROM1, POS1, left1, CHROM2, POS2, left2, ID)
+
+    elif SVTYPE == "DEL":
+        g.add_del(CHROM1, POS1, POS2 + 1, ID)
+    elif SVTYPE == "INS":
+        g.add_ins(CHROM1, POS1, None, ID)
+    elif SVTYPE == "DUP":
+        g.add_dup(CHROM1, POS1, None, ID)
+    elif SVTYPE.endswith("INV"):
+        g.add_inv(CHROM1, POS1, POS2 - 1, ID)
+
+    else:
+        log.warning(
+            f"Unknown SVTYPE: {CHROM1}:{BEGIN1}:{CHROM2}:{BEGIN2}:{SVTYPE} {ID}"
+        )
+
+
 def create_graph(args):
     # log = logging.getLogger(__name__)
     # print("Creating breakpoint graph")
+    def open_readline(path, mode):
+        if str(path).endswith(".gz"):
+            import gzip
+
+            return gzip.open(path, mode)
+        else:
+            return open(path, mode)
+        raise ValueError()
+
     try:
         g = BreakpointGraph(fai=args.reference)
 
         if args.vcf:
-            for vcf_line in open(args.vcf, "rt"):
+            for vcf_line in open_readline(args.vcf, "rt"):
                 vcf_line = vcf_line.strip()
                 if len(vcf_line) == 0 or vcf_line.startswith("#"):
                     continue
 
                 parse_vcf_variant(g, vcf_line)
+        if args.bedpe:
+            for bedpe_line in open_readline(args.bedpe, "rt"):
+                bedpe_line = bedpe_line.strip()
+                if len(bedpe_line) == 0 or bedpe_line.startswith("#"):
+                    continue
 
-                assert g.validate()
-    except AssertionError:
-        # log.error(f"Error parsing variant: {vcf_line}")
+                parse_bedpe_variant(g, bedpe_line)
+
+        assert g.validate()
+
+    except AssertionError as e:
+        log.error(f"Error parsing variant: {e}")
         json.dump(g.cytoscape_data(), open("error.json", "wt"), indent=2)
         raise
     if args.dot:
