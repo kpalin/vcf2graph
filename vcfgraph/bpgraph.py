@@ -180,6 +180,26 @@ def _dijkstra_multisource_alternating(
     return dist
 
 
+from collections import namedtuple
+
+BedpeRegion = namedtuple(
+    "BedpeRegion",
+    (
+        "chrom1",
+        "start1",
+        "end1",
+        "chrom2",
+        "start2",
+        "end2",
+        "feature_name",
+        "min_distance",
+        "strand1",
+        "strand2",
+        "ref_distance",
+    ),
+)
+
+
 class BreakpointGraph:
     def __init__(self, injson: Optional[str] = None, fai: Optional[str] = None) -> None:
         if not injson:
@@ -188,6 +208,7 @@ class BreakpointGraph:
             with open(injson, "rt") as f:
                 data = json.load(f)
                 self.G = nx.cytoscape_graph(data)
+                self._G_updated = True
         if fai:
             self.add_reference_from_file(fai)
         assert self.validate(), "Graph is invalid"
@@ -229,6 +250,7 @@ class BreakpointGraph:
         assert isinstance(node, Node), f"Expected Node, got {type(node)}"
         node_id = node_to_str(node)
         self.G.add_node(node_id, c=node.chrom, p=node.pos, is_pter=node.is_p_side)
+        self._G_updated = True
         return node_id
 
     def add_edge(self, src: Node, tgt: Node, key: str, **kwargs):
@@ -239,6 +261,7 @@ class BreakpointGraph:
 
         assert src != tgt, f"Self edge {src} -> {tgt}"
         self.G.add_edge(src, tgt, key, **kwargs)
+        self._G_updated = True
         pass
 
     def add_seq(self, src: Node, tgt: Node, **kwargs):
@@ -306,6 +329,7 @@ class BreakpointGraph:
         assert new_l != new_r
         self.G.remove_edge(l_seq, r_seq, EdgeType.SEQ.value)
         self.G.remove_edge(r_seq, l_seq, EdgeType.SEQ.value)
+        self._G_updated = True
 
         self.add_ligation(new_l, new_r, variant="ref")
         # self.add_ligation(new_r, new_l, variant="ref")
@@ -454,7 +478,45 @@ class BreakpointGraph:
         )
         pass
 
-    def get_undirected(self) -> nx.MultiGraph:
+    def path_name(self, path: List[Tuple[str, Optional[int]]]) -> str:
+        """Return short name for a path in the graph. Reporting only nodes connected with non-reference ligation.
+
+        Args:
+            path (List[(str,Optional[int])]): Path in the graph
+
+        Returns:
+            str: Descriptive name for the path
+        """
+        n = [path[0][0]]
+        prev_node, _ = path[0]
+        for node, arrival_type in path[1:]:
+            var_name = self._uG[prev_node][node][arrival_type].get("variant", "seq")
+            if var_name in ("ref", "seq"):
+                pass
+            else:
+                if not n[-1].endswith(prev_node):
+                    n.append(f"->{prev_node}")
+                n.append(f"-{var_name}->{node}")
+            prev_node = node
+
+        if not n[-1].endswith(prev_node):
+            n.append(f"->{prev_node}")
+        return "".join(n)
+
+    @property
+    def uG(self) -> nx.MultiGraph:
+        """Undirected version of the graph with lengths
+
+        Returns:
+            nx.MultiGraph: Undirected graph
+        """
+        if self._G_updated:
+            self._uG = self._get_undirected()
+            self._G_updated = False
+        return self._uG
+
+    def _get_undirected(self) -> nx.MultiGraph:
+        """Return undirected version of the graph with edge lengths"""
         uG = self.G.to_undirected()
         nV = nx.number_of_edges(uG)
         for s, t, k, v in uG.edges(keys=True, data="variant"):
@@ -472,10 +534,12 @@ class BreakpointGraph:
 
         return uG
 
-    def all_pairs_shortest(self, max_distance: int = 2000000):
+    def all_pairs_shortest(
+        self, max_distance: int = 2000000, min_ref_distance: int = -1
+    ) -> List[BedpeRegion]:
         """Find all genomic regions that are within max_distance from each other."""
 
-        uG = self.get_undirected()
+        uG = self.uG
 
         ret_bedpe = []
         log.warning("Do implement better all pairs reporting. ")
@@ -555,20 +619,25 @@ class BreakpointGraph:
                         # Skip regions that are as far as expected by the reference
                         if o_distance >= ref_distance:
                             continue
+                    else:
+                        ref_distance = "."
 
-                    bedpe = (
-                        chrom,
-                        start_pos,
-                        end_pos,
-                        o_chrom,
-                        o_start,
-                        o_end,
-                        ".",
-                        int(o_distance),
-                        strand,
-                        o_strand,
-                    )
-                    ret_bedpe.append(bedpe)
+                    if ref_distance == "." or ref_distance >= min_ref_distance:
+                        bedpe = BedpeRegion(
+                            chrom,
+                            start_pos,
+                            end_pos,
+                            o_chrom,
+                            o_start,
+                            o_end,
+                            # "->".join(n for (n, _) in paths[onode]),
+                            self.path_name(paths[onode]),
+                            int(o_distance),
+                            strand,
+                            o_strand,
+                            ref_distance,
+                        )
+                        ret_bedpe.append(bedpe)
 
         return ret_bedpe
 
@@ -587,7 +656,7 @@ class BreakpointGraph:
         """
         pter_node, _ = self.get_break_at(chrom, pos)
 
-        uG = self.get_undirected()
+        uG = self.uG
         # uG = self.get_lengthed()
         log.info(f"Distances to {pter_node}")
         # Calculate shortest paths from pter_node to all nodes

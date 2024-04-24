@@ -6,7 +6,15 @@ import sys
 def main(argv=None):
     if not argv:
         argv = sys.argv[1:]
-    parser = ArgumentParser(prog="vcfgraph")
+    parser = ArgumentParser(
+        prog="vcfgraph",
+        description="""Tool to find paths in Structural Variant calls that bring distant genomic regions close together.
+        
+        The input is given as bedpe or vcf files and are converted to a graph (visualiziable in cytoscape).
+        From this graph you can query all locations within given distance from a given candidate genomic location or
+        all genomic regions that are further than given distance in the reference but within given distance
+        in the variant genome.""",
+    )
     parser.add_argument(
         "-V",
         "--verbose",
@@ -20,7 +28,7 @@ def main(argv=None):
     )
 
     # Create the parser for the "run" command
-    parser_create = subparsers.add_parser("create", help="Create breakpointg graph")
+    parser_create = subparsers.add_parser("create", help="Create breakpoint graph")
     parser_create.add_argument(
         "--reference", help="Reference genome file", required=True
     )
@@ -37,7 +45,7 @@ def main(argv=None):
     parser_create.set_defaults(func=create_graph)
 
     parser_ball = subparsers.add_parser(
-        "span", help="Calculate distances from given genomic position after SVs"
+        "span", help="Calculate distances from given genomic position after SVs."
     )
     parser_ball.add_argument("--graph", help="Input graph", required=True)
     parser_ball.add_argument(
@@ -46,6 +54,7 @@ def main(argv=None):
         default=2000000,
         type=int,
     )
+
     parser_ball.add_argument("--output", help="Output file", default="/dev/stdout")
     parser_ball.add_argument(
         "position",
@@ -66,7 +75,15 @@ def main(argv=None):
         type=int,
     )
     parser_pairs.add_argument(
-        "--output", help="Output bedpe file", default="/dev/stdout"
+        "--min_ref",
+        help="Minimum reference distance to report. (Radius of the ball)",
+        default=1000,
+        type=float,
+    )
+    parser_pairs.add_argument(
+        "--output",
+        help="Output bedpe file with header. `feature_name` describes the path, `min_distance` the sequence length between the two regions over the path, `ref_distance` is distance between the two regions in reference genome (or '.' if not in same contig)",
+        default="/dev/stdout",
     )
 
     parser_pairs.set_defaults(func=report_all_pairs)

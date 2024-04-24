@@ -1,9 +1,8 @@
-from argparse import ArgumentError
 import json
 import logging as log
 import re
 
-from .bpgraph import BreakpointGraph
+from .bpgraph import BreakpointGraph, BedpeRegion
 
 t = r"[ACGTacgtNn]+"
 p = r"[^ :]+:\d+"
@@ -209,8 +208,12 @@ def report_ball(args):
 
 def report_all_pairs(args):
     g = BreakpointGraph(injson=args.graph)
+
     with open(args.output, "wt", encoding="utf-8") as outf:
+        outf.write("#{}\n".format("\t".join(BedpeRegion._fields)))
         outf.writelines(
             "\t".join(map(str, r)) + "\n"
-            for r in g.all_pairs_shortest(max_distance=args.max)
+            for r in g.all_pairs_shortest(
+                max_distance=args.max, min_ref_distance=args.min_ref
+            )
         )
