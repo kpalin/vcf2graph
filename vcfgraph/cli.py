@@ -77,8 +77,6 @@ def main(argv=None):
     parser_pairs.add_argument(
         "--min_ref",
         help="Minimum reference distance to report. (Radius of the ball)",
-        default=1000,
-        type=float,
     )
     parser_pairs.add_argument(
         "--output",

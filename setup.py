@@ -42,7 +42,7 @@ setup(
     author_email=EMAIL,
     python_requires=REQUIRES_PYTHON,
     url=URL,
-    py_modules=["vcf2graph"],
+    py_modules=["vcfgraph"],
     entry_points={
         "console_scripts": ["vcfgraph=vcfgraph.cli:main"],
     },

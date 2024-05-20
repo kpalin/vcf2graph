@@ -209,11 +209,16 @@ def report_ball(args):
 def report_all_pairs(args):
     g = BreakpointGraph(injson=args.graph)
 
+    if args.min_ref is None:
+        min_ref = args.max
+    else:
+        min_ref = args.min_ref
+
     with open(args.output, "wt", encoding="utf-8") as outf:
         outf.write("#{}\n".format("\t".join(BedpeRegion._fields)))
         outf.writelines(
             "\t".join(map(str, r)) + "\n"
             for r in g.all_pairs_shortest(
-                max_distance=args.max, min_ref_distance=args.min_ref
+                max_distance=args.max, min_ref_distance=min_ref
             )
         )
