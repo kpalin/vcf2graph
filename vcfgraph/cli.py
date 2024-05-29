@@ -41,13 +41,24 @@ def main(argv=None):
     parser_create.add_argument(
         "--dot", help="Dot output for the graph. Either dot or laid out figure"
     )
+    parser_create.add_argument(
+        "--PASSonly", help="´Filter VCF variants. Use only variants with FILTER column having PASS",
+        action="store_true"
+    )
     parser_create.add_argument("--output", help="Output file", default="/dev/stdout")
+    
     parser_create.set_defaults(func=create_graph)
 
     parser_ball = subparsers.add_parser(
         "span", help="Calculate distances from given genomic position after SVs."
     )
     parser_ball.add_argument("--graph", help="Input graph", required=True)
+    parser_ball.add_argument(
+        "--skip_ref",
+        help="Do not report pure reference area",
+        default=False,
+        action="store_true",
+    )
     parser_ball.add_argument(
         "--max",
         help="Maximum distance to report. (Radius of the ball)",

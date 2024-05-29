@@ -14,11 +14,13 @@ bnd_re = re.compile(
 )
 
 
-def parse_vcf_variant(g: BreakpointGraph, vcf_line: str) -> None:
+def parse_vcf_variant(g: BreakpointGraph, vcf_line: str,only_PASS=False) -> None:
     parts = vcf_line.strip().split()
     if len(parts) == 0:
         return
     CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO = parts[:8]
+    if only_PASS and FILTER!="PASS":
+        return
     log.info(f"Adding: {CHROM}:{POS} {ALT} {INFO}")
     pos = int(POS)
     if ID == ".":
@@ -145,7 +147,7 @@ def create_graph(args):
                 if len(vcf_line) == 0 or vcf_line.startswith("#"):
                     continue
 
-                parse_vcf_variant(g, vcf_line)
+                parse_vcf_variant(g, vcf_line,args.PASSonly)
         if args.bedpe:
             for bedpe_line in open_readline(args.bedpe, "rt"):
                 bedpe_line = bedpe_line.strip()
@@ -198,11 +200,17 @@ def report_ball(args):
                 chrom, pos, max_distance=args.max
             ).items():
                 log.info(str(path))
+                if args.skip_ref and path_name in ("ref", "refp"):
+                    continue
 
                 # path_name = f"{chrom}:{pos}:" + str(path)
                 # out_line = tgt_chrom, tgt_start, tgt_end, path_name, min_max_distance
+                for region in path:
+                    assert int(region[1]) >= 0, (region, pos_str)
+                    assert region[1] <= region[2], (region, pos_str)
                 outf.writelines(
-                    "\t".join(map(str, r)) + f"\t{path_name}\n" for r in path
+                    "\t".join(map(str, region)) + f"\t{path_name}\t{pos_str}\n"
+                    for region in path
                 )
 
 
