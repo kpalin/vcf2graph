@@ -222,12 +222,16 @@ class BreakpointGraph:
             p = n_data["p"]
             if p < min_chr.get(c, (inf, None))[0]:
                 min_chr[c] = (p, n_name)
-            if p > min_chr.get(c, (-1, None))[0]:
+            if p > max_chr.get(c, (-1, None))[0]:
                 max_chr[c] = (p, n_name)
-        return {
-            c: (min_chr[c][1], max_chr[c][1], (max_chr[c][0] - max_chr[c][0]))
+        c_ends = {
+            c: (min_chr[c][1], max_chr[c][1], (max_chr[c][0] - min_chr[c][0]))
             for c in max_chr
         }
+        for c, d in c_ends.items():
+            assert d[2] > 0, (c, d)
+        log.info(c_ends)
+        return c_ends
 
     def add_reference_from_file(self, fname: str):
         for ref_line in open(fname, "rt"):
@@ -235,6 +239,7 @@ class BreakpointGraph:
 
             if len(ref_line) > 0:
                 CHROM, length = ref_line.strip().split()[:2]
+            assert int(length) > 1, CHROM
             self.add_reference(CHROM, int(length))
 
     def add_reference(self, chrom: str, length: int):
@@ -647,12 +652,15 @@ class BreakpointGraph:
         """Find all genomic regions within max_distance of chrom:pos. The distances are the shortest
         possible in the breakpoint graph.
 
+        Unfortunately this function is a mess. It should be rewritten clearly as: for each ligated
+        end at distance d from the source, provide region extending further by max-d
+
         Args:
             chrom (str): _description_ pos (int): _description_ max_distance (int, optional):
             _description_. Defaults to 2000000.
 
         Returns:
-            List: _description_
+            Dict[region_name, List[Tuple[chrom, start_pos, end_pos, path_trace, distance]]
         """
         pter_node, _ = self.get_break_at(chrom, pos)
 
@@ -718,7 +726,7 @@ class BreakpointGraph:
             "refp": [
                 (
                     uG.nodes[pter_node]["c"],
-                    max(0, p - max_distance),
+                    max(0, p - max_distance + 1),
                     p,
                     "ref:tail",
                     max_distance,
@@ -735,6 +743,14 @@ class BreakpointGraph:
             path = paths[node]
 
             region_name = []
+            total_path_length = sum(
+                uG[s][t][k]["length"]
+                for ((s, _), (t, k)) in zip(path[:-1], path[1:])
+                if k == EdgeType.SEQ.value
+            )
+            assert total_path_length <= max_distance
+            assert total_path_length <= node_dist
+            # Iterate path from end to beginning (to the middle of the "ball").
             for point_idx in reversed(range(len(path))):
                 if point_idx == 0:
                     continue
@@ -769,28 +785,25 @@ class BreakpointGraph:
                 if point_idx == (len(path) - 1):
                     # If we came to to this node with LIG link, we can extend further with the SEQ one
                     if point_key == EdgeType.LIG:
-                        remain_dist = max_distance - node_dist
+                        remain_dist = max_distance - node_dist - 1
                         other_end = (
                             point_data["p"]
                             + (1 if point_data["is_pter"] else -1) * remain_dist
                         )
-                        if point_data["is_pter"]:
-                            other_end = point_data["p"] + remain_dist
-                        else:
-                            other_end = point_data["p"] - remain_dist
+                        other_end = min(
+                            max(0, other_end), self.chrom_ends[point_data["c"]][2]
+                        )
 
                         s_pos, e_pos = list(sorted([point_data["p"], other_end]))
                         r_chrom = point_data["c"]
                         r_name = e_data["variant"] + ":tail"
+                        assert (e_pos - s_pos) <= max_distance
+                        assert s_pos >= 0
                         regions.append((r_chrom, s_pos, e_pos, r_name, max_distance))
-                    else:
+                    else:  # Came with SEQ path. Where is the rest?
                         remain_dist = max_distance - distance[point_node]
+                        assert point_data["c"] == source_data["c"]
                         if point_data["is_pter"]:
-                            s_pos, e_pos = (
-                                max(0, point_data["p"] - remain_dist),
-                                source_data["p"],
-                            )
-                        else:
                             s_pos, e_pos = (
                                 source_data["p"],
                                 min(
@@ -798,14 +811,23 @@ class BreakpointGraph:
                                     self.chrom_ends[point_data["c"]][2],
                                 ),
                             )
-                        s_pos, e_pos = list(sorted([point_data["p"], source_data["p"]]))
+                        else:
+                            s_pos, e_pos = (
+                                max(0, point_data["p"] - remain_dist),
+                                source_data["p"],
+                            )
+                        # s_pos, e_pos = list(sorted([s_pos, e_pos]))
+                        # assert s_pos <= e_pos
+                        # assert e_pos - s_pos >= 0, (point_data, source_data)
+                        # s_pos, e_pos = list(sorted([point_data["p"], source_data["p"]]))
                         r_chrom = point_data["c"]
                         r_name = f"{e_data['length']}bpDangle"
 
-                        assert s_pos <= e_pos
-                        regions.append(
-                            (r_chrom, s_pos, e_pos, r_name, distance[point_node])
-                        )
+                        # assert s_pos <= e_pos
+                        # assert (e_pos - s_pos) <= max_distance
+                        # regions.append(
+                        #    (r_chrom, s_pos, e_pos, r_name, distance[point_node])
+                        # )
                         log.info(
                             f"Dangling end {point_node}:{point_key} dist {distance[point_node]} on {region_name} {str(path)} "
                         )
@@ -828,21 +850,40 @@ class BreakpointGraph:
                         regions.append(
                             (r_chrom, s_pos, e_pos, r_name, distance[point_node])
                         )
-                    elif point_key == EdgeType.LIG:
+                    elif point_key == EdgeType.LIG:  # Merge
                         r = regions.pop()
                         new_r = tuple(
                             list(r[:3]) + [r[3] + ":" + e_data["variant"]] + list(r[4:])
                         )
+                        assert r[0] == point_data["c"], (point_data, r)
                         log.info(f"{r} to {new_r}")
                         regions.append(new_r)
+                        assert (new_r[2] - new_r[1]) <= max_distance
                     else:
                         log.warning(
                             f"Why here  with {point_node}:{point_key} - {source_node} on {str(path)}"
                         )
+
+                    log.info(
+                        f"Report and total path length diff: {sum(r[2]-r[1] for r in regions)-total_path_length}"
+                    )
+
+            log.info(f"Starting from {node}")
             if len(regions) > 0:
                 report_regions[region_name] = regions
-            log.info(f"Starting from {node}")
-
+                _regions_length = sum(x[2] - x[1] - 1 for x in regions)
+                assert _regions_length >= node_dist - 2 * len(regions), (
+                    pter_node,
+                    _regions_length,
+                    node_dist,
+                    regions,
+                )
+                assert _regions_length <= max_distance, (
+                    _regions_length,
+                    pter_node,
+                    regions,
+                )
+                assert min(x[1] for x in regions) >= 0, (region_name, regions)
         log.info(report_regions)
         return report_regions
 

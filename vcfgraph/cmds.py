@@ -14,12 +14,12 @@ bnd_re = re.compile(
 )
 
 
-def parse_vcf_variant(g: BreakpointGraph, vcf_line: str,only_PASS=False) -> None:
+def parse_vcf_variant(g: BreakpointGraph, vcf_line: str, only_PASS=False) -> None:
     parts = vcf_line.strip().split()
     if len(parts) == 0:
         return
     CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO = parts[:8]
-    if only_PASS and FILTER!="PASS":
+    if only_PASS and FILTER != "PASS":
         return
     log.info(f"Adding: {CHROM}:{POS} {ALT} {INFO}")
     pos = int(POS)
@@ -89,6 +89,10 @@ def parse_bedpe_variant(g: BreakpointGraph, bedpe_line: str) -> None:
         :11
     ]
 
+    if CHROM1.startswith("#") or (
+        CHROM1.lower() == "chrom1" and CHROM2.lower() == "chrom2"
+    ):
+        return
     POS1, POS2 = (
         (int(BEGIN1) + int(END1)) // 2,
         (int(BEGIN2) + int(END2)) // 2,
@@ -101,7 +105,7 @@ def parse_bedpe_variant(g: BreakpointGraph, bedpe_line: str) -> None:
     if CHROM1 == CHROM2 and POS2 <= POS1 and SVTYPE == "DEL":
         log.warning("Overlapping breakends:" + " ".join(parts))
         return None
-    if SVTYPE in ("BND", "TRE"):
+    if SVTYPE in ("BND", "TRA"):
         left1 = STRAND1 == "+"
         left2 = STRAND2 == "+"
         if not left1:
@@ -147,7 +151,7 @@ def create_graph(args):
                 if len(vcf_line) == 0 or vcf_line.startswith("#"):
                     continue
 
-                parse_vcf_variant(g, vcf_line,args.PASSonly)
+                parse_vcf_variant(g, vcf_line, args.PASSonly)
         if args.bedpe:
             for bedpe_line in open_readline(args.bedpe, "rt"):
                 bedpe_line = bedpe_line.strip()
@@ -208,6 +212,7 @@ def report_ball(args):
                 for region in path:
                     assert int(region[1]) >= 0, (region, pos_str)
                     assert region[1] <= region[2], (region, pos_str)
+                    assert region[2] - region[1] <= args.max, (region, pos_str)
                 outf.writelines(
                     "\t".join(map(str, region)) + f"\t{path_name}\t{pos_str}\n"
                     for region in path

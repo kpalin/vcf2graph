@@ -38,11 +38,12 @@
             "args": [
                 "--verbose",
                 "span",
+                "--skip_ref",
                 "--graph",
-                "/mnt/cgnano/projects/chameleon/graphs/AIP828_16_0943.cuddlysv.somatic.filtered.100bp.json",
+                "/mnt/cgnano/projects/chameleon/graphs/Fam_s982_1_19_1084.cuddlysv.somatic.filtered.100bp.json",
                 "--max",
                 "2000000",
-                "chr14:62422848"
+                "chr12:75803782"
             ]
         },
         {
