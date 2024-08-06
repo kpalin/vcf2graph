@@ -219,13 +219,69 @@ def report_ball(args):
                 )
 
 
+def graph_to_breakpoint_bed(args):
+    g = BreakpointGraph(injson=args.graph)
+    from .bpgraph import EdgeType
+
+    def adjacent_seq_length(g, n):
+        for adj_n, adj_e in g.G[n].items():
+            if EdgeType.SEQ.value in adj_e:
+                seq_edge = adj_e[EdgeType.SEQ.value]
+                src_node, tgt_node = (
+                    g.G.nodes[seq_edge["source"]],
+                    g.G.nodes[seq_edge["target"]],
+                )
+                seq_length = abs(tgt_node["p"] - src_node["p"]) + 1
+                assert seq_length > 0
+                return seq_length
+        assert False, f"Node {n} doesn't have adjacent sequence"
+
+    ligations = (
+        (s, t, d)
+        for s, t, k, d in g.G.edges(data=True, keys=True)
+        if k == EdgeType.LIG.value
+    )
+    outs = []
+    for s, t, d in ligations:
+        # To be counted, ligation must be either different chromosomes or further than args.distance
+        # and both ligated segments must be at least args.distance long without breaks
+        s_node, t_node = g.G.nodes[s], g.G.nodes[t]
+        if (
+            s_node["c"] == t_node["c"]
+            and abs(s_node["p"] - t_node["p"]) <= args.distance
+        ):
+            log.info(f"Skpping close by ligation {s}-{t}")
+            continue
+        # Are the adjacent sequences long enough
+        s_length, t_length = adjacent_seq_length(g, s), adjacent_seq_length(g, t)
+        if min(s_length, t_length) < args.distance:
+            log.info(
+                f"Skipping break at {s}-{t} for short adjacent sequences {s_length}bp or {t_length}bp"
+            )
+            break
+        else:
+            log.info("Reporting: " + str(d))
+            log.info(str(s_node))
+            log.info(str(t_node))
+
+            for n in [s_node, t_node]:
+                if n["is_pter"]:
+                    s = f"{n['c']}\t{n['p']}\t{n['p']+1}\t{args.sample_name}\t-\t{d['variant']}\n"
+                else:  # qterminal sequence
+                    s = f"{n['c']}\t{n['p']-1}\t{n['p']}\t{args.sample_name}\t+\t{d['variant']}\n"
+                outs.append(s)
+
+    with open(args.output, "wt", encoding="utf-8") as outf:
+        outf.writelines(outs)
+
+
 def report_all_pairs(args):
     g = BreakpointGraph(injson=args.graph)
 
     if args.min_ref is None:
         min_ref = args.max
     else:
-        min_ref = args.min_ref
+        min_ref = int(args.min_ref)
 
     with open(args.output, "wt", encoding="utf-8") as outf:
         outf.write("#{}\n".format("\t".join(BedpeRegion._fields)))

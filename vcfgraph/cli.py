@@ -1,5 +1,5 @@
 from argparse import ArgumentParser
-from .cmds import create_graph, report_ball, report_all_pairs
+from .cmds import create_graph, report_ball, report_all_pairs, graph_to_breakpoint_bed
 import sys
 
 
@@ -42,11 +42,14 @@ def main(argv=None):
         "--dot", help="Dot output for the graph. Either dot or laid out figure"
     )
     parser_create.add_argument(
-        "--PASSonly", help="´Filter VCF variants. Use only variants with FILTER column having PASS",
-        action="store_true"
+        "--PASSonly",
+        help="´Filter VCF variants. Use only variants with FILTER column having PASS",
+        action="store_true",
     )
-    parser_create.add_argument("--output", help="Output file", default="/dev/stdout")
-    
+    parser_create.add_argument(
+        "--output", help="Output file [default:%(default)s]", default="/dev/stdout"
+    )
+
     parser_create.set_defaults(func=create_graph)
 
     parser_ball = subparsers.add_parser(
@@ -61,18 +64,40 @@ def main(argv=None):
     )
     parser_ball.add_argument(
         "--max",
-        help="Maximum distance to report. (Radius of the ball)",
+        help="Maximum distance to report. (Radius of the ball) [default:%(default)d]",
         default=2000000,
         type=int,
     )
 
-    parser_ball.add_argument("--output", help="Output file", default="/dev/stdout")
+    parser_ball.add_argument(
+        "--output", help="Output file [default:%(default)s]", default="/dev/stdout"
+    )
     parser_ball.add_argument(
         "position",
         help="Genomic positions from where to calculate the paths/distances. (e.g. chr1:123)",
         nargs="+",
     )
     parser_ball.set_defaults(func=report_ball)
+
+    parser_2bed = subparsers.add_parser(
+        "graph2bpbed",
+        help="Output the variants in graph as pairs of breakpoints in bed file (stranded).",
+    )
+    parser_2bed.add_argument("--graph", help="Input graph", required=True)
+    parser_2bed.add_argument(
+        "--distance",
+        help="Minimum non-SV length on both sides of the breakpoint in bp [default:%(default)d]",
+        default=5000,
+        type=int,
+    )
+    parser_2bed.add_argument(
+        "--sample_name", help="Sample name [default:%(default)s]", default="SAMPLE"
+    )
+
+    parser_2bed.add_argument(
+        "--output", help="Output file [default:%(default)s]", default="/dev/stdout"
+    )
+    parser_2bed.set_defaults(func=graph_to_breakpoint_bed)
 
     parser_pairs = subparsers.add_parser(
         "all_pairs",
@@ -81,7 +106,7 @@ def main(argv=None):
     parser_pairs.add_argument("--graph", help="Input graph", required=True)
     parser_pairs.add_argument(
         "--max",
-        help="Maximum distance to report. (Radius of the ball)",
+        help="Maximum distance to report. (Radius of the ball) [default:%(default)d]",
         default=2000000,
         type=int,
     )
@@ -91,7 +116,7 @@ def main(argv=None):
     )
     parser_pairs.add_argument(
         "--output",
-        help="Output bedpe file with header. `feature_name` describes the path, `min_distance` the sequence length between the two regions over the path, `ref_distance` is distance between the two regions in reference genome (or '.' if not in same contig)",
+        help="Output bedpe file with header. `feature_name` describes the path, `min_distance` the sequence length between the two regions over the path, `ref_distance` is distance between the two regions in reference genome (or '.' if not in same contig) [default:%(default)s]",
         default="/dev/stdout",
     )
 
