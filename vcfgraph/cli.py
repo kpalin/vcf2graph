@@ -74,7 +74,7 @@ def main(argv=None):
     )
     parser_ball.add_argument(
         "position",
-        help="Genomic positions from where to calculate the paths/distances. (e.g. chr1:123)",
+        help="Genomic positions from where to calculate the paths/distances. (e.g. chr1:123 or chr2:345-678)",
         nargs="+",
     )
     parser_ball.set_defaults(func=report_ball)

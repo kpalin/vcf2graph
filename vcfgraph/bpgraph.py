@@ -20,6 +20,57 @@ def node_to_str(node: Node) -> str:
     return f"{node.chrom}:{node.pos}{'p' if node.is_p_side else 'q'}"
 
 
+def dijkstra_multi_alternating(
+    G, sources: List, max_distance=None, weight="weight"
+) -> Tuple[Dict, Dict, Dict]:
+    """
+    Applies modified Dijkstra's algorithm to find the shortest alternating key paths from a set of source nodes
+    to all other nodes in a graph.
+
+    Args:
+        G (networkx.MultiGraph): The input graph.
+        sources (List): The source nodes from which to find the shortest paths.
+        max_distance (float): The maximum distance allowed for a path.
+
+    Returns:
+        Tuple[Dict, Dict, Dict]: A tuple containing three dictionaries:
+            - distance: A dictionary mapping each node to its shortest distance from the source
+              node.
+            - predecessors: A dictionary mapping each node to its predecessor node in the shortest
+              path.
+            - paths: A dictionary mapping each node to the list of nodes in the shortest path from
+              the source node.
+
+    The predecessor and path dictionaries have lists of (u, k) tuples as values, where u is the
+    vertex and k is the key of the edge comming into u. No adjacent keys in the path are equal.
+    """
+    sources = list(sources)
+    predecessors = {(source, None): [(source, None)] for source in sources}
+    paths = {(source, None): [(source, None)] for source in sources}
+
+    def _length(u, v, data):
+        return data[weight]
+
+    distance = _dijkstra_multisource_alternating(
+        G, sources, _length, predecessors, paths, max_distance
+    )
+    n_dist = {}
+    n_pred = {}
+    n_paths = {}
+    for (n, k), d in distance.items():
+        # assert that no adjacent keys in the path are equal
+        # assert that no adjacent keys in the path are equal
+        for i in range(1, len(paths[(n, k)])):
+            assert paths[(n, k)][i - 1][1] != paths[(n, k)][i][1]
+
+        if n not in n_dist or d < n_dist[n]:
+            n_dist[n] = d
+            n_pred[n] = predecessors[(n, k)]
+            n_paths[n] = paths[(n, k)]
+    # return distance, predecessors, paths
+    return n_dist, n_pred, n_paths
+
+
 def dijkstra_single_alternating(
     G, source, max_distance=None, weight="weight"
 ) -> Tuple[Dict, Dict, Dict]:
@@ -302,6 +353,41 @@ class BreakpointGraph:
                     pass
                 return (u, v)
         raise ValueError(f"Could not find sequence edge for {chrom}:{pos}")
+
+    def get_nodes_between(self, chrom: str, pos: int, end_pos: int) -> List[Node]:
+        """Return a list of all nodes on reference sequence region chrom:pos-end_pos. Creating the endpoints if necessary."""
+
+        assert pos <= end_pos, (
+            "Region start must be earlier than end ",
+            (chrom, pos, end_pos),
+        )
+
+        if pos == end_pos:
+            return self.get_break_at(chrom, pos)
+
+        ret = []
+        q_node_start, p_node_start = self.get_break_at(chrom, pos)
+        q_node_end, p_node_end = self.get_break_at(chrom, end_pos)
+
+        ret.append(q_node_start)
+        point = p_node_start
+        while point != p_node_end:
+            ret.append(point)
+            for u, v, k, d in self.G.out_edges(point, keys=True, data="variant"):
+                # Reference ligation to p-telomeric end of a segment
+                if (
+                    k == EdgeType.LIG.value
+                    and d == "ref"
+                    and self.G.nodes[v]["is_pter"]
+                ):
+                    point = v
+                # Seqeunce edge to the q-telomeric end
+                elif k == EdgeType.SEQ.value and not self.G.nodes[v]["is_pter"]:
+                    point = v
+                else:
+                    pass
+        ret.append(p_node_end)
+        return ret
 
     def get_break_at(self, chrom: str, pos: int) -> Tuple[Node, Node]:
         "Return (and create if necessary) nodes on right side of chrom:pos and left side of chrom:pos+1"
@@ -647,6 +733,240 @@ class BreakpointGraph:
         return ret_bedpe
 
     def paths_from(
+        self, chrom: str, pos: int, end_pos: int, max_distance: int = 2000000
+    ) -> Dict[str, List[Tuple[str, int, int, str, int]]]:
+        """Find all genomic regions within max_distance of chrom:pos. The distances are the shortest
+        possible in the breakpoint graph.
+
+        Unfortunately this function is a mess. It should be rewritten clearly as: for each ligated
+        end at distance d from the source, provide region extending further by max-d
+
+        Args:
+            chrom (str): Source region chromosome
+            pos (int):     Start position of the source region (inclusive)
+            end_pos (int): End position (inclusive) of the source region
+            max_distance (int, optional): Radius of the ball to report from the source region. Defaults to 2000000.
+
+        Returns:
+            Dict[region_name, List[Tuple[chrom, start_pos, end_pos, path_trace, distance]]
+        """
+        # pter_node, _ = self.get_break_at(chrom, pos)
+        sources = self.get_nodes_between(chrom, pos, end_pos)
+        # log.info(sources)
+
+        uG = self.uG
+        # uG = self.get_lengthed()
+        log.info("Distances to %s.", " ".join(sources))
+        # Calculate shortest paths from pter_node to all nodes
+
+        distance, predecessors, paths = dijkstra_multi_alternating(
+            uG, sources, max_distance, weight="length"
+        )
+        # Order to descending order of distance
+        dist_descending = sorted(distance.items(), key=lambda x: x[1], reverse=True)
+
+        # worms = {}
+        regions = []
+
+        # added = set()
+
+        def _select_predecessor(node, cand_pred):
+            pred_edge = None
+            if len(cand_pred) == 0:
+                pred = None
+            else:
+                # Take the reference ligation edge if possible
+                pred = None
+
+                for s, t, k, v in uG.edges(node, keys=True, data=True):
+                    if t in cand_pred:
+                        if pred is None or v.get("variant") == "ref":
+                            pred = t
+                            pred_edge = uG[s][t][k]
+
+                    # log.info((s, t, k, v))
+
+            return pred, pred_edge
+
+
+        seen_nodes = set()
+        
+        report_regions = {
+            "refp": [
+                (
+                    chrom,
+                    max(0, pos - max_distance + 1),
+                    end_pos,
+                    "ref:tail",
+                    max_distance,
+                )
+            ]
+        }
+        for node, node_dist in dist_descending:
+            if node in seen_nodes:
+                continue
+
+            regions = []
+            node_dist = floor(node_dist)
+
+            path = paths[node]
+
+            region_name = []
+            total_path_length = sum(
+                uG[s][t][k]["length"]
+                for ((s, _), (t, k)) in zip(path[:-1], path[1:])
+                if k == EdgeType.SEQ.value
+            )
+            assert total_path_length <= max_distance
+            assert total_path_length <= node_dist
+            # Iterate path from end to beginning (to the middle of the "ball").
+            for point_idx in reversed(range(len(path))):
+                if point_idx == 0:
+                    continue
+                point_node, point_key = path[point_idx]
+                seen_nodes.add(point_node)
+                point_key = EdgeType(point_key) if point_key is not None else None
+                point_data = uG.nodes[point_node]
+
+                source_node = path[point_idx - 1][0]
+                source_data = uG.nodes[source_node]
+                e_data = uG[point_node][source_node][point_key.value]
+                e_name = (
+                    e_data["variant"]
+                    if "variant" in e_data
+                    else f"{point_data['c']}:{point_data['p']}->{source_data['c']}:{source_data['p']}"
+                )
+                region_name.append(e_name)
+            region_name = ":".join(region_name)
+
+            for point_idx in reversed(range(len(path))):
+                if point_idx == 0:
+                    continue
+                point_node, point_key = path[point_idx]
+                seen_nodes.add(point_node)
+                point_key = EdgeType(point_key) if point_key is not None else None
+                point_data = uG.nodes[point_node]
+
+                source_node = path[point_idx - 1][0]
+                source_data = uG.nodes[source_node]
+                e_data = uG[point_node][source_node][point_key.value]
+
+                if point_idx == (len(path) - 1):
+                    # If we came to to this node with LIG link, we can extend further with the SEQ one
+                    if point_key == EdgeType.LIG:
+                        remain_dist = max_distance - node_dist - 1
+                        other_end = (
+                            point_data["p"]
+                            + (1 if point_data["is_pter"] else -1) * remain_dist
+                        )
+                        other_end = min(
+                            max(0, other_end), self.chrom_ends[point_data["c"]][2]
+                        )
+
+                        s_pos, e_pos = list(sorted([point_data["p"], other_end]))
+                        r_chrom = point_data["c"]
+                        r_name = e_data["variant"] + ":tail"
+                        assert (e_pos - s_pos) <= max_distance
+                        assert s_pos >= 0
+                        regions.append((r_chrom, s_pos, e_pos, r_name, max_distance))
+                    else:  # Came with SEQ path. Where is the rest?
+                        remain_dist = max_distance - distance[point_node]
+                        assert point_data["c"] == source_data["c"]
+                        if point_data["is_pter"]:
+                            s_pos, e_pos = (
+                                source_data["p"],
+                                min(
+                                    point_data["p"] + remain_dist,
+                                    self.chrom_ends[point_data["c"]][2],
+                                ),
+                            )
+                        else:
+                            s_pos, e_pos = (
+                                max(0, point_data["p"] - remain_dist),
+                                source_data["p"],
+                            )
+                        # s_pos, e_pos = list(sorted([s_pos, e_pos]))
+                        # assert s_pos <= e_pos
+                        # assert e_pos - s_pos >= 0, (point_data, source_data)
+                        # s_pos, e_pos = list(sorted([point_data["p"], source_data["p"]]))
+                        r_chrom = point_data["c"]
+                        r_name = f"{e_data['length']}bpDangle"
+
+                        # assert s_pos <= e_pos
+                        # assert (e_pos - s_pos) <= max_distance
+                        # regions.append(
+                        #    (r_chrom, s_pos, e_pos, r_name, distance[point_node])
+                        # )
+                        log.info(
+                            f"Dangling end {point_node}:{point_key} dist {distance[point_node]} on {region_name} {str(path)} "
+                        )
+                        break
+
+                        # assert False,f"Probably should be here with {point_node}:{point_key} on {str(path)}"
+                elif point_idx > 0:
+                    source_node = path[point_idx - 1][0]
+                    source_data = uG.nodes[source_node]
+                    e_data = uG[point_node][source_node][point_key.value]
+                    log.info(e_data)
+                    if point_key == EdgeType.SEQ:
+                        assert (
+                            source_data["c"] == point_data["c"]
+                        ), f"Bad SEQ edge {point_node} {source_node} {e_data}"
+
+                        s_pos, e_pos = list(sorted([point_data["p"], source_data["p"]]))
+                        r_chrom = point_data["c"]
+                        r_name = f"{e_data['length']}bp"
+                        regions.append(
+                            (r_chrom, s_pos, e_pos, r_name, distance[point_node])
+                        )
+                    elif point_key == EdgeType.LIG:  # Merge
+                        r = regions.pop()
+                        new_r = tuple(
+                            list(r[:3]) + [r[3] + ":" + e_data["variant"]] + list(r[4:])
+                        )
+                        assert r[0] == point_data["c"], (point_data, r)
+                        log.info(f"{r} to {new_r}")
+                        regions.append(new_r)
+                        assert (new_r[2] - new_r[1]) <= max_distance
+                    else:
+                        log.warning(
+                            f"Why here  with {point_node}:{point_key} - {source_node} on {str(path)}"
+                        )
+
+                    log.info(
+                        f"Report and total path length diff: {sum(r[2]-r[1] for r in regions)-total_path_length}"
+                    )
+
+            log.info(f"Starting from {node}")
+            if len(regions) > 0:
+                report_regions[region_name] = regions
+                _regions_length = sum(x[2] - x[1] - 1 for x in regions)
+
+                assert min(x[1] for x in regions) >= 0, (region_name, regions)
+        log.info(report_regions)
+        return report_regions
+
+    def style(self) -> Dict:
+        # the stylesheet for the graph
+        style = [
+            {
+                "selector": "node",
+                "style": {"background-color": "#666", "label": "data(id)"},
+            },
+            {
+                "selector": "edge",
+                "style": {
+                    "width": 3,
+                    "line-color": "#ff0000",
+                    #'target-arrow-color': '#ccc',
+                    # target-arrow-shape': 'triangle',
+                    #'curve-style': 'bezier'
+                },
+            },
+        ]
+        return style
+
+    def paths_from_original_ugly(
         self, chrom: str, pos: int, max_distance: int = 2000000
     ) -> Dict[str, List[Tuple[str, int, int, str, int]]]:
         """Find all genomic regions within max_distance of chrom:pos. The distances are the shortest
@@ -886,23 +1206,3 @@ class BreakpointGraph:
                 assert min(x[1] for x in regions) >= 0, (region_name, regions)
         log.info(report_regions)
         return report_regions
-
-    def style(self) -> Dict:
-        # the stylesheet for the graph
-        style = [
-            {
-                "selector": "node",
-                "style": {"background-color": "#666", "label": "data(id)"},
-            },
-            {
-                "selector": "edge",
-                "style": {
-                    "width": 3,
-                    "line-color": "#ff0000",
-                    #'target-arrow-color': '#ccc',
-                    # target-arrow-shape': 'triangle',
-                    #'curve-style': 'bezier'
-                },
-            },
-        ]
-        return style

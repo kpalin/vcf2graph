@@ -219,7 +219,7 @@ def report_ball(args):
             chrom, pos, end_pos = parse_pos_string(pos_str.strip())
             pos = int(pos)
             for path_name, path in g.paths_from(
-                chrom, pos, max_distance=args.max
+                chrom, pos,end_pos, max_distance=args.max
             ).items():
                 log.info(str(path))
                 if args.skip_ref and path_name in ("ref", "refp"):
