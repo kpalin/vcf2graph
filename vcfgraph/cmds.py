@@ -1,6 +1,7 @@
 import json
 import logging as log
 import re
+from typing import Tuple
 
 from .bpgraph import BreakpointGraph, BedpeRegion
 
@@ -194,11 +195,28 @@ def report_ball_test(args):
     print("paths:", paths)
 
 
+def parse_pos_string(pos_str: str) -> Tuple[str, int, int]:
+    import re
+
+    m = re.match(r"([^:]+):([0-9]+)(-([0-9]+))?$", pos_str)
+    if m is None:
+        raise ValueError(("Invalid region format!", pos_str))
+    chrom, start, _, end = m.groups()
+    start = int(start)
+    if end is None:
+        end = start
+    else:
+        end = int(end)
+    if start > end:
+        raise ValueError(("Invalid region limits", chrom, start, end))
+    return chrom, start, end
+
+
 def report_ball(args):
     g = BreakpointGraph(injson=args.graph)
     with open(args.output, "wt", encoding="utf-8") as outf:
         for pos_str in args.position:
-            chrom, pos = pos_str.strip().split(":")
+            chrom, pos, end_pos = parse_pos_string(pos_str.strip())
             pos = int(pos)
             for path_name, path in g.paths_from(
                 chrom, pos, max_distance=args.max
