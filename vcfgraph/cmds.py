@@ -219,7 +219,7 @@ def report_ball(args):
             chrom, pos, end_pos = parse_pos_string(pos_str.strip())
             pos = int(pos)
             for path_name, path in g.paths_from(
-                chrom, pos,end_pos, max_distance=args.max
+                chrom, pos, end_pos, max_distance=args.max
             ).items():
                 log.info(str(path))
                 if args.skip_ref and path_name in ("ref", "refp"):
@@ -230,7 +230,9 @@ def report_ball(args):
                 for region in path:
                     assert int(region[1]) >= 0, (region, pos_str)
                     assert region[1] <= region[2], (region, pos_str)
-                    assert region[2] - region[1] <= args.max, (region, pos_str)
+                    assert (
+                        region[0] == chrom and region[1] <= end_pos and region[2] >= pos
+                    ) or region[2] - region[1] <= args.max, (region, pos_str)
                 outf.writelines(
                     "\t".join(map(str, region)) + f"\t{path_name}\t{pos_str}\n"
                     for region in path

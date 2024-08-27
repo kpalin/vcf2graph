@@ -788,9 +788,8 @@ class BreakpointGraph:
 
             return pred, pred_edge
 
-
         seen_nodes = set()
-        
+
         report_regions = {
             "refp": [
                 (
@@ -821,21 +820,30 @@ class BreakpointGraph:
             assert total_path_length <= node_dist
             # Iterate path from end to beginning (to the middle of the "ball").
             for point_idx in reversed(range(len(path))):
-                if point_idx == 0:
-                    continue
                 point_node, point_key = path[point_idx]
-                seen_nodes.add(point_node)
-                point_key = EdgeType(point_key) if point_key is not None else None
                 point_data = uG.nodes[point_node]
 
-                source_node = path[point_idx - 1][0]
-                source_data = uG.nodes[source_node]
-                e_data = uG[point_node][source_node][point_key.value]
-                e_name = (
-                    e_data["variant"]
-                    if "variant" in e_data
-                    else f"{point_data['c']}:{point_data['p']}->{source_data['c']}:{source_data['p']}"
-                )
+                if point_idx == 0:
+                    # Reached middle region
+                    assert point_data["c"] == chrom
+                    if uG.nodes[point_node]["is_pter"]:
+                        e_name = f"{chrom}:{point_data['p']}-{end_pos}"
+                    else:
+                        e_name = f"{chrom}:{pos}-{point_data['p']}"
+                    log.info("region span %s  %s ", point_node, e_name)
+                    # continue
+                else:
+                    seen_nodes.add(point_node)
+                    point_key = EdgeType(point_key) if point_key is not None else None
+
+                    source_node = path[point_idx - 1][0]
+                    source_data = uG.nodes[source_node]
+                    e_data = uG[point_node][source_node][point_key.value]
+                    e_name = (
+                        e_data["variant"]
+                        if "variant" in e_data
+                        else f"{point_data['c']}:{point_data['p']}->{source_data['c']}:{source_data['p']}"
+                    )
                 region_name.append(e_name)
             region_name = ":".join(region_name)
 

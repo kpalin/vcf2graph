@@ -40,10 +40,10 @@
                 "span",
                 "--skip_ref",
                 "--graph",
-                "/mnt/cgnano/projects/chameleon/graphs/Fam_s982_1_19_1084.cuddlysv.somatic.filtered.100bp.json",
+                "/mnt/cgnano/projects/chameleon/graphs/My_6110T1_14_1702.cuddlysv.somatic.filtered.100bp.json",
                 "--max",
                 "2000000",
-                "chr12:75803782"
+                "chr14:62088269-63028920"
             ]
         },
         {
