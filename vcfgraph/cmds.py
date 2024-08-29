@@ -214,6 +214,10 @@ def parse_pos_string(pos_str: str) -> Tuple[str, int, int]:
 
 def report_ball(args):
     g = BreakpointGraph(injson=args.graph)
+    import re
+
+    _path_name_cache = set()
+    final_coord = re.compile(r":([^:]+):([0-9]+)-([0-9]+)$")
     with open(args.output, "wt", encoding="utf-8") as outf:
         for pos_str in args.position:
             chrom, pos, end_pos = parse_pos_string(pos_str.strip())
@@ -233,8 +237,18 @@ def report_ball(args):
                     assert (
                         region[0] == chrom and region[1] <= end_pos and region[2] >= pos
                     ) or region[2] - region[1] <= args.max, (region, pos_str)
+                final_path_coord = final_coord.search(path_name)
+                if final_path_coord is None:
+                    final_path_coord = (None, chrom, pos, end_pos)
+                    if path_name not in _path_name_cache:
+                        _path_name_cache.add(path_name)
+                        log.info(f"New path name: {path_name}")
+                assert int(final_path_coord[2]) <= int(
+                    final_path_coord[3]
+                ), final_path_coord
                 outf.writelines(
-                    "\t".join(map(str, region)) + f"\t{path_name}\t{pos_str}\n"
+                    "\t".join(map(str, region))
+                    + f"\t{path_name}\t{pos_str}\t{final_path_coord[1]}\t{final_path_coord[2]}\t{final_path_coord[3]}\n"
                     for region in path
                 )
 

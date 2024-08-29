@@ -249,6 +249,9 @@ BedpeRegion = namedtuple(
         "ref_distance",
     ),
 )
+BallRegion = namedtuple(
+    "BallRegion", ["chrom", "start", "end", "region_name", "distance"]
+)
 
 
 class BreakpointGraph:
@@ -734,7 +737,7 @@ class BreakpointGraph:
 
     def paths_from(
         self, chrom: str, pos: int, end_pos: int, max_distance: int = 2000000
-    ) -> Dict[str, List[Tuple[str, int, int, str, int]]]:
+    ) -> Dict[str, List[BallRegion]]:
         """Find all genomic regions within max_distance of chrom:pos. The distances are the shortest
         possible in the breakpoint graph.
 
@@ -763,7 +766,11 @@ class BreakpointGraph:
             uG, sources, max_distance, weight="length"
         )
         # Order to descending order of distance
-        dist_descending = sorted(distance.items(), key=lambda x: x[1], reverse=True)
+        dist_descending = [
+            x
+            for x in sorted(distance.items(), key=lambda x: x[1], reverse=True)
+            if x[0] not in sources
+        ]
 
         # worms = {}
         regions = []
@@ -788,29 +795,27 @@ class BreakpointGraph:
 
             return pred, pred_edge
 
-        seen_nodes = set()
-
         report_regions = {
             "refp": [
                 (
                     chrom,
                     max(0, pos - max_distance + 1),
-                    end_pos,
+                    min(self.chrom_ends[chrom][2], end_pos + max_distance),
                     "ref:tail",
                     max_distance,
                 )
             ]
         }
+        seen_nodes = set(sources)
         for node, node_dist in dist_descending:
             if node in seen_nodes:
                 continue
 
-            regions = []
+            regions: List[BallRegion] = []
             node_dist = floor(node_dist)
 
             path = paths[node]
 
-            region_name = []
             total_path_length = sum(
                 uG[s][t][k]["length"]
                 for ((s, _), (t, k)) in zip(path[:-1], path[1:])
@@ -819,33 +824,7 @@ class BreakpointGraph:
             assert total_path_length <= max_distance
             assert total_path_length <= node_dist
             # Iterate path from end to beginning (to the middle of the "ball").
-            for point_idx in reversed(range(len(path))):
-                point_node, point_key = path[point_idx]
-                point_data = uG.nodes[point_node]
-
-                if point_idx == 0:
-                    # Reached middle region
-                    assert point_data["c"] == chrom
-                    if uG.nodes[point_node]["is_pter"]:
-                        e_name = f"{chrom}:{point_data['p']}-{end_pos}"
-                    else:
-                        e_name = f"{chrom}:{pos}-{point_data['p']}"
-                    log.info("region span %s  %s ", point_node, e_name)
-                    # continue
-                else:
-                    seen_nodes.add(point_node)
-                    point_key = EdgeType(point_key) if point_key is not None else None
-
-                    source_node = path[point_idx - 1][0]
-                    source_data = uG.nodes[source_node]
-                    e_data = uG[point_node][source_node][point_key.value]
-                    e_name = (
-                        e_data["variant"]
-                        if "variant" in e_data
-                        else f"{point_data['c']}:{point_data['p']}->{source_data['c']}:{source_data['p']}"
-                    )
-                region_name.append(e_name)
-            region_name = ":".join(region_name)
+            region_name = self._extract_region_name(chrom, pos, end_pos, path)
 
             for point_idx in reversed(range(len(path))):
                 if point_idx == 0:
@@ -876,7 +855,9 @@ class BreakpointGraph:
                         r_name = e_data["variant"] + ":tail"
                         assert (e_pos - s_pos) <= max_distance
                         assert s_pos >= 0
-                        regions.append((r_chrom, s_pos, e_pos, r_name, max_distance))
+                        regions.append(
+                            BallRegion(r_chrom, s_pos, e_pos, r_name, max_distance)
+                        )
                     else:  # Came with SEQ path. Where is the rest?
                         remain_dist = max_distance - distance[point_node]
                         assert point_data["c"] == source_data["c"]
@@ -925,16 +906,24 @@ class BreakpointGraph:
                         r_chrom = point_data["c"]
                         r_name = f"{e_data['length']}bp"
                         regions.append(
-                            (r_chrom, s_pos, e_pos, r_name, distance[point_node])
+                            BallRegion(
+                                r_chrom, s_pos, e_pos, r_name, distance[point_node]
+                            )
                         )
+
                     elif point_key == EdgeType.LIG:  # Merge
-                        r = regions.pop()
+                        # r = regions.pop()
+                        r = regions[-1]
                         new_r = tuple(
                             list(r[:3]) + [r[3] + ":" + e_data["variant"]] + list(r[4:])
                         )
                         assert r[0] == point_data["c"], (point_data, r)
-                        log.info(f"{r} to {new_r}")
-                        regions.append(new_r)
+                        regions[-1] = regions[-1]._replace(
+                            region_name=f"{r.region_name}:{e_data['variant']}"
+                        )
+                        assert new_r[3] == regions[-1].region_name, (new_r, regions[-1])
+                        # log.info(f"{r} to {new_r}")
+                        # regions.append(new_r)
                         assert (new_r[2] - new_r[1]) <= max_distance
                     else:
                         log.warning(
@@ -953,6 +942,47 @@ class BreakpointGraph:
                 assert min(x[1] for x in regions) >= 0, (region_name, regions)
         log.info(report_regions)
         return report_regions
+
+    def _extract_region_name(self, chrom, pos, end_pos, bkpath):
+        "Extract a name for the linked region, i.e. the given path"
+        uG = self.uG
+        region_name = []
+        for point_idx in reversed(range(len(bkpath))):
+            point_node, point_key = bkpath[point_idx]
+            point_data = uG.nodes[point_node]
+
+            if point_idx == 0:
+                # Reached middle region
+                assert point_data["c"] == chrom
+                if point_data["p"] <= pos or point_data["p"] >= end_pos:
+                    e_name = f"{chrom}:{pos}-{end_pos}"
+                else:
+                    if point_data["is_pter"]:
+                        # if point_data["p"] == end_pos + 1:
+                        #    e_name = f"{chrom}:{pos}-{end_pos}"
+                        # else:
+                        e_name = f"{chrom}:{point_data['p']}-{end_pos}"
+
+                        assert end_pos > point_data["p"], (e_name, bkpath, point_data)
+                    else:
+                        e_name = f"{chrom}:{pos}-{point_data['p']}"
+                        assert pos < point_data["p"], (e_name, bkpath, point_data)
+                log.info("region span %s  %s ", point_node, e_name)
+            # continue
+            else:
+                point_key = EdgeType(point_key) if point_key is not None else None
+
+                source_node = bkpath[point_idx - 1][0]
+                source_data = uG.nodes[source_node]
+                e_data = uG[point_node][source_node][point_key.value]
+                e_name = (
+                    e_data["variant"]
+                    if "variant" in e_data
+                    else f"{point_data['c']}:{point_data['p']}->{source_data['c']}:{source_data['p']}"
+                )
+            region_name.append(e_name)
+        region_name = ":".join(region_name)
+        return region_name
 
     def style(self) -> Dict:
         # the stylesheet for the graph

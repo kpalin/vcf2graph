@@ -38,12 +38,18 @@
             "args": [
                 "--verbose",
                 "span",
-                "--skip_ref",
+                //"--skip_ref",
                 "--graph",
-                "/mnt/cgnano/projects/chameleon/graphs/My_6110T1_14_1702.cuddlysv.somatic.filtered.100bp.json",
+                "/mnt/cgnano/projects/chameleon/graphs/My6242m1_23_0151.cuddlysv.somatic.filtered.100bp.json",
                 "--max",
                 "2000000",
-                "chr14:62088269-63028920"
+                "chr14:62088269-63028920",
+                "chr19:48934853-48975661",
+                "chr19:44116594-44148299",
+                "chr19:42191657-42250106",
+                "chr19:43224384-43266882",
+                "chr19:45061024-45105689",
+                "chr19:41440602-41539331"
             ]
         },
         {
