@@ -1,140 +1,168 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<vizmap id="VizMap-2024_04_23-15_58" documentVersion="3.1">
-    <visualStyle name="Vcfgraph">
+<vizmap id="VizMap-2026_04_16-13_50" documentVersion="3.1">
+    <visualStyle name="chameleon">
         <network>
-            <visualProperty default="0.0" name="NETWORK_CENTER_Y_LOCATION"/>
-            <visualProperty default="false" name="NETWORK_ANNOTATION_SELECTION"/>
-            <visualProperty default="" name="NETWORK_TITLE"/>
             <visualProperty default="0.0" name="NETWORK_DEPTH"/>
-            <visualProperty default="0.0" name="NETWORK_CENTER_X_LOCATION"/>
-            <visualProperty default="550.0" name="NETWORK_WIDTH"/>
-            <visualProperty default="550.0" name="NETWORK_SIZE"/>
-            <visualProperty default="#FFFFFF" name="NETWORK_BACKGROUND_PAINT"/>
             <visualProperty default="false" name="NETWORK_FORCE_HIGH_DETAIL"/>
-            <visualProperty default="false" name="NETWORK_NODE_LABEL_SELECTION"/>
-            <visualProperty default="400.0" name="NETWORK_HEIGHT"/>
+            <visualProperty default="" name="NETWORK_TITLE"/>
+            <visualProperty default="0.0" name="NETWORK_CENTER_X_LOCATION"/>
+            <visualProperty default="#FFFFFF" name="NETWORK_BACKGROUND_PAINT"/>
+            <visualProperty default="0.0" name="NETWORK_CENTER_Y_LOCATION"/>
+            <visualProperty default="550.0" name="NETWORK_WIDTH"/>
             <visualProperty default="0.0" name="NETWORK_CENTER_Z_LOCATION"/>
-            <visualProperty default="true" name="NETWORK_NODE_SELECTION"/>
-            <visualProperty default="true" name="NETWORK_EDGE_SELECTION"/>
             <visualProperty default="1.0" name="NETWORK_SCALE_FACTOR"/>
+            <visualProperty default="true" name="NETWORK_EDGE_SELECTION"/>
+            <visualProperty default="false" name="NETWORK_NODE_LABEL_SELECTION"/>
+            <visualProperty default="false" name="NETWORK_ANNOTATION_SELECTION"/>
+            <visualProperty default="400.0" name="NETWORK_HEIGHT"/>
+            <visualProperty default="true" name="NETWORK_NODE_SELECTION"/>
+            <visualProperty default="550.0" name="NETWORK_SIZE"/>
         </network>
         <node>
             <dependency value="true" name="nodeCustomGraphicsSizeSync"/>
-            <dependency value="true" name="nodeSizeLocked"/>
-            <visualProperty default="" name="NODE_TOOLTIP"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_4"/>
-            <visualProperty default="50.0" name="NODE_WIDTH"/>
-            <visualProperty default="10.0" name="COMPOUND_NODE_PADDING"/>
-            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_4"/>
-            <visualProperty default="45.0" name="NODE_SIZE"/>
-            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_6, name=Node Custom Paint 6)" name="NODE_CUSTOMPAINT_6"/>
-            <visualProperty default="0.0" name="NODE_Z_LOCATION"/>
-            <visualProperty default="#B6B6B6" name="NODE_LABEL_BACKGROUND_COLOR"/>
-            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_3, name=Node Custom Paint 3)" name="NODE_CUSTOMPAINT_3"/>
-            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_7, name=Node Custom Paint 7)" name="NODE_CUSTOMPAINT_7"/>
-            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_7"/>
-            <visualProperty default="0.0" name="NODE_DEPTH"/>
-            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_9"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_8"/>
-            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_5, name=Node Custom Paint 5)" name="NODE_CUSTOMPAINT_5"/>
-            <visualProperty default="8" name="NODE_LABEL_FONT_SIZE"/>
-            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_4, name=Node Custom Paint 4)" name="NODE_CUSTOMPAINT_4"/>
+            <dependency value="false" name="nodeSizeLocked"/>
+            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_4"/>
+            <visualProperty default="true" name="NODE_NESTED_NETWORK_IMAGE_VISIBLE"/>
+            <visualProperty default="false" name="NODE_SELECTED"/>
             <visualProperty default="" name="NODE_LABEL">
                 <passthroughMapping attributeName="name" attributeType="string"/>
             </visualProperty>
+            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_7"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_8"/>
+            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_3"/>
+            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_6"/>
+            <visualProperty default="35.0" name="NODE_HEIGHT"/>
+            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_9"/>
+            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_6"/>
+            <visualProperty default="255" name="NODE_BORDER_TRANSPARENCY"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_5"/>
+            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_2"/>
+            <visualProperty default="255" name="NODE_LABEL_BACKGROUND_TRANSPARENCY"/>
+            <visualProperty default="75.0" name="NODE_WIDTH"/>
+            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_9"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_1"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_3"/>
+            <visualProperty default="true" name="NODE_VISIBLE"/>
+            <visualProperty default="#89D0F5" name="NODE_FILL_COLOR">
+                <discreteMapping attributeName="c" attributeType="string">
+                    <discreteMappingEntry attributeValue="chr9" value="#B45C21"/>
+                    <discreteMappingEntry attributeValue="chr7" value="#D53247"/>
+                    <discreteMappingEntry attributeValue="chr8" value="#C74C28"/>
+                    <discreteMappingEntry attributeValue="chr5" value="#E80681"/>
+                    <discreteMappingEntry attributeValue="chr6" value="#E41865"/>
+                    <discreteMappingEntry attributeValue="chr21" value="#618BAB"/>
+                    <discreteMappingEntry attributeValue="chr3" value="#7D449E"/>
+                    <discreteMappingEntry attributeValue="chr22" value="#4763AC"/>
+                    <discreteMappingEntry attributeValue="chr4" value="#B3258F"/>
+                    <discreteMappingEntry attributeValue="chr1" value="#7FC97F"/>
+                    <discreteMappingEntry attributeValue="chr2" value="#D6E09E"/>
+                    <discreteMappingEntry attributeValue="chr20" value="#9CB6A5"/>
+                    <discreteMappingEntry attributeValue="chrY" value="#666666"/>
+                    <discreteMappingEntry attributeValue="chrX" value="#80634F"/>
+                    <discreteMappingEntry attributeValue="chr10" value="#91C198"/>
+                    <discreteMappingEntry attributeValue="chr11" value="#A4B9B1"/>
+                    <discreteMappingEntry attributeValue="chr12" value="#B6B1C9"/>
+                    <discreteMappingEntry attributeValue="chr13" value="#C9B1C7"/>
+                    <discreteMappingEntry attributeValue="chrM" value="#9A6038"/>
+                    <discreteMappingEntry attributeValue="chr18" value="#FEE792"/>
+                    <discreteMappingEntry attributeValue="chr19" value="#FFFA97"/>
+                    <discreteMappingEntry attributeValue="chr14" value="#DBB6B0"/>
+                    <discreteMappingEntry attributeValue="chr15" value="#EDBC9A"/>
+                    <discreteMappingEntry attributeValue="chr16" value="#FDC387"/>
+                    <discreteMappingEntry attributeValue="chr17" value="#FED58C"/>
+                </discreteMapping>
+            </visualProperty>
+            <visualProperty default="255" name="NODE_TRANSPARENCY"/>
+            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_3"/>
+            <visualProperty default="10.0" name="COMPOUND_NODE_PADDING"/>
+            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_4"/>
+            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_8"/>
+            <visualProperty default="#B6B6B6" name="NODE_LABEL_BACKGROUND_COLOR"/>
+            <visualProperty default="0.0" name="NODE_DEPTH"/>
+            <visualProperty default="0.0" name="NODE_X_LOCATION"/>
+            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_8"/>
+            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_6, name=Node Custom Paint 6)" name="NODE_CUSTOMPAINT_6"/>
+            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_5"/>
+            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_9, name=Node Custom Paint 9)" name="NODE_CUSTOMPAINT_9"/>
             <visualProperty default="255" name="NODE_LABEL_TRANSPARENCY"/>
             <visualProperty default="200.0" name="NODE_LABEL_WIDTH"/>
-            <visualProperty default="SOLID" name="NODE_BORDER_STROKE"/>
-            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_2"/>
-            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_8"/>
-            <visualProperty default="true" name="NODE_VISIBLE"/>
-            <visualProperty default="0.0" name="NODE_X_LOCATION"/>
-            <visualProperty default="#919191" name="NODE_BORDER_PAINT"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_9"/>
-            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_5"/>
-            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_8"/>
-            <visualProperty default="ELLIPSE" name="NODE_SHAPE"/>
-            <visualProperty default="#787878" name="NODE_PAINT"/>
-            <visualProperty default="ROUND_RECTANGLE" name="COMPOUND_NODE_SHAPE"/>
-            <visualProperty default="#FFFF33" name="NODE_SELECTED_PAINT"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_3"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="NODE_LABEL_POSITION"/>
-            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_3"/>
-            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_1"/>
-            <visualProperty default="255" name="NODE_LABEL_BACKGROUND_TRANSPARENCY"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_6"/>
-            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_1, name=Node Custom Paint 1)" name="NODE_CUSTOMPAINT_1"/>
-            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_5"/>
-            <visualProperty default="0.0" name="NODE_LABEL_ROTATION"/>
-            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_6"/>
-            <visualProperty default="true" name="NODE_NESTED_NETWORK_IMAGE_VISIBLE"/>
-            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_2"/>
-            <visualProperty default="#FFFFFF" name="NODE_FILL_COLOR"/>
-            <visualProperty default="false" name="NODE_SELECTED"/>
-            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_9"/>
-            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_2, name=Node Custom Paint 2)" name="NODE_CUSTOMPAINT_2"/>
-            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_6"/>
-            <visualProperty default="#3399FF" name="NODE_LABEL_COLOR"/>
-            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_7"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_7"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_5"/>
-            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_9, name=Node Custom Paint 9)" name="NODE_CUSTOMPAINT_9"/>
-            <visualProperty default="NONE" name="NODE_LABEL_BACKGROUND_SHAPE"/>
-            <visualProperty default="255" name="NODE_BORDER_TRANSPARENCY"/>
-            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_3"/>
-            <visualProperty default="0.0" name="NODE_Y_LOCATION"/>
-            <visualProperty default="50.0" name="NODE_HEIGHT"/>
-            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_8, name=Node Custom Paint 8)" name="NODE_CUSTOMPAINT_8"/>
-            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_1"/>
+            <visualProperty default="#FFFF00" name="NODE_SELECTED_PAINT"/>
             <visualProperty default="SansSerif.plain,plain,12" name="NODE_LABEL_FONT_FACE"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_1"/>
-            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_4"/>
-            <visualProperty default="5.0" name="NODE_BORDER_WIDTH"/>
-            <visualProperty default="255" name="NODE_TRANSPARENCY"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_4"/>
+            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_2"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_6"/>
+            <visualProperty default="ROUND_RECTANGLE" name="NODE_SHAPE"/>
+            <visualProperty default="#CCCCCC" name="NODE_BORDER_PAINT"/>
+            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_7"/>
+            <visualProperty default="ROUND_RECTANGLE" name="COMPOUND_NODE_SHAPE"/>
+            <visualProperty default="#1E90FF" name="NODE_PAINT"/>
+            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_1, name=Node Custom Paint 1)" name="NODE_CUSTOMPAINT_1"/>
+            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_1"/>
+            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_2, name=Node Custom Paint 2)" name="NODE_CUSTOMPAINT_2"/>
             <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_2"/>
+            <visualProperty default="12" name="NODE_LABEL_FONT_SIZE"/>
+            <visualProperty default="org.cytoscape.cg.model.NullCustomGraphics,0,[ Remove Graphics ]," name="NODE_CUSTOMGRAPHICS_1"/>
+            <visualProperty default="0.0" name="NODE_LABEL_ROTATION"/>
+            <visualProperty default="0.0" name="NODE_BORDER_WIDTH"/>
+            <visualProperty default="#000000" name="NODE_LABEL_COLOR"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_9"/>
+            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_3, name=Node Custom Paint 3)" name="NODE_CUSTOMPAINT_3"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="NODE_CUSTOMGRAPHICS_POSITION_7"/>
+            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_5, name=Node Custom Paint 5)" name="NODE_CUSTOMPAINT_5"/>
+            <visualProperty default="0.0" name="NODE_Z_LOCATION"/>
+            <visualProperty default="50.0" name="NODE_CUSTOMGRAPHICS_SIZE_5"/>
+            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_4, name=Node Custom Paint 4)" name="NODE_CUSTOMPAINT_4"/>
+            <visualProperty default="" name="NODE_TOOLTIP"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="NODE_LABEL_POSITION"/>
+            <visualProperty default="SOLID" name="NODE_BORDER_STROKE"/>
+            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_8, name=Node Custom Paint 8)" name="NODE_CUSTOMPAINT_8"/>
+            <visualProperty default="DefaultVisualizableVisualProperty(id=NODE_CUSTOMPAINT_7, name=Node Custom Paint 7)" name="NODE_CUSTOMPAINT_7"/>
+            <visualProperty default="35.0" name="NODE_SIZE"/>
+            <visualProperty default="0.0" name="NODE_Y_LOCATION"/>
+            <visualProperty default="NONE" name="NODE_LABEL_BACKGROUND_SHAPE"/>
         </node>
         <edge>
-            <dependency value="true" name="arrowColorMatchesEdge"/>
-            <visualProperty default="#969696" name="EDGE_STROKE_UNSELECTED_PAINT"/>
-            <visualProperty default="255" name="EDGE_LABEL_BACKGROUND_TRANSPARENCY"/>
-            <visualProperty default="true" name="EDGE_VISIBLE"/>
-            <visualProperty default="6.0" name="EDGE_TARGET_ARROW_SIZE"/>
-            <visualProperty default="#CCCCCC" name="EDGE_UNSELECTED_PAINT">
+            <dependency value="false" name="arrowColorMatchesEdge"/>
+            <visualProperty default="#323232" name="EDGE_PAINT"/>
+            <visualProperty default="#848484" name="EDGE_STROKE_UNSELECTED_PAINT">
                 <passthroughMapping attributeName="color" attributeType="string"/>
             </visualProperty>
-            <visualProperty default="true" name="EDGE_CURVED"/>
-            <visualProperty default="" name="EDGE_TOOLTIP"/>
-            <visualProperty default="#FF0000" name="EDGE_SELECTED_PAINT"/>
-            <visualProperty default="#FFFF00" name="EDGE_TARGET_ARROW_SELECTED_PAINT"/>
-            <visualProperty default="6.0" name="EDGE_SOURCE_ARROW_SIZE"/>
-            <visualProperty default="0.0" name="EDGE_LABEL_ROTATION"/>
-            <visualProperty default="0.5" name="EDGE_STACKING_DENSITY"/>
-            <visualProperty default="5.0" name="EDGE_WIDTH"/>
-            <visualProperty default="" name="EDGE_BEND"/>
-            <visualProperty default="255" name="EDGE_TRANSPARENCY"/>
-            <visualProperty default="200.0" name="EDGE_LABEL_WIDTH"/>
-            <visualProperty default="#808080" name="EDGE_PAINT"/>
-            <visualProperty default="C,C,c,0.00,0.00" name="EDGE_LABEL_POSITION"/>
-            <visualProperty default="#3399FF" name="EDGE_LABEL_COLOR"/>
-            <visualProperty default="NONE" name="EDGE_LABEL_BACKGROUND_SHAPE"/>
+            <visualProperty default="Dialog.plain,plain,10" name="EDGE_LABEL_FONT_FACE"/>
             <visualProperty default="#B6B6B6" name="EDGE_LABEL_BACKGROUND_COLOR"/>
-            <visualProperty default="12" name="EDGE_LABEL_FONT_SIZE"/>
+            <visualProperty default="false" name="EDGE_LABEL_AUTOROTATE"/>
+            <visualProperty default="#000000" name="EDGE_SOURCE_ARROW_UNSELECTED_PAINT"/>
+            <visualProperty default="" name="EDGE_BEND"/>
+            <visualProperty default="#000000" name="EDGE_LABEL_COLOR"/>
+            <visualProperty default="#FFFF00" name="EDGE_SOURCE_ARROW_SELECTED_PAINT"/>
+            <visualProperty default="2.0" name="EDGE_WIDTH"/>
+            <visualProperty default="#FF0000" name="EDGE_STROKE_SELECTED_PAINT"/>
+            <visualProperty default="NONE" name="EDGE_SOURCE_ARROW_SHAPE"/>
+            <visualProperty default="200.0" name="EDGE_LABEL_WIDTH"/>
+            <visualProperty default="#FF0000" name="EDGE_SELECTED_PAINT"/>
+            <visualProperty default="10" name="EDGE_LABEL_FONT_SIZE"/>
+            <visualProperty default="NONE" name="EDGE_LABEL_BACKGROUND_SHAPE"/>
+            <visualProperty default="false" name="EDGE_SELECTED"/>
             <visualProperty default="" name="EDGE_LABEL">
                 <passthroughMapping attributeName="variant" attributeType="string"/>
             </visualProperty>
-            <visualProperty default="SansSerif.plain,plain,12" name="EDGE_LABEL_FONT_FACE"/>
-            <visualProperty default="0.0" name="EDGE_Z_ORDER"/>
-            <visualProperty default="#333333" name="EDGE_TARGET_ARROW_UNSELECTED_PAINT"/>
-            <visualProperty default="255" name="EDGE_LABEL_TRANSPARENCY"/>
-            <visualProperty default="ARROW" name="EDGE_TARGET_ARROW_SHAPE"/>
-            <visualProperty default="#FFFF33" name="EDGE_STROKE_SELECTED_PAINT"/>
+            <visualProperty default="#404040" name="EDGE_UNSELECTED_PAINT"/>
             <visualProperty default="SOLID" name="EDGE_LINE_TYPE"/>
-            <visualProperty default="NONE" name="EDGE_SOURCE_ARROW_SHAPE"/>
-            <visualProperty default="#000000" name="EDGE_SOURCE_ARROW_UNSELECTED_PAINT"/>
-            <visualProperty default="false" name="EDGE_SELECTED"/>
-            <visualProperty default="false" name="EDGE_LABEL_AUTOROTATE"/>
-            <visualProperty default="#FFFF00" name="EDGE_SOURCE_ARROW_SELECTED_PAINT"/>
+            <visualProperty default="0.0" name="EDGE_LABEL_ROTATION"/>
+            <visualProperty default="#000000" name="EDGE_TARGET_ARROW_UNSELECTED_PAINT"/>
+            <visualProperty default="true" name="EDGE_VISIBLE"/>
+            <visualProperty default="" name="EDGE_TOOLTIP"/>
+            <visualProperty default="0.0" name="EDGE_Z_ORDER"/>
+            <visualProperty default="255" name="EDGE_TRANSPARENCY"/>
+            <visualProperty default="255" name="EDGE_LABEL_TRANSPARENCY"/>
             <visualProperty default="AUTO_BEND" name="EDGE_STACKING"/>
+            <visualProperty default="255" name="EDGE_LABEL_BACKGROUND_TRANSPARENCY"/>
+            <visualProperty default="true" name="EDGE_CURVED"/>
+            <visualProperty default="6.0" name="EDGE_SOURCE_ARROW_SIZE"/>
+            <visualProperty default="C,C,c,0.00,0.00" name="EDGE_LABEL_POSITION"/>
+            <visualProperty default="NONE" name="EDGE_TARGET_ARROW_SHAPE"/>
+            <visualProperty default="0.5" name="EDGE_STACKING_DENSITY"/>
+            <visualProperty default="6.0" name="EDGE_TARGET_ARROW_SIZE"/>
+            <visualProperty default="#FFFF00" name="EDGE_TARGET_ARROW_SELECTED_PAINT"/>
         </edge>
     </visualStyle>
 </vizmap>
