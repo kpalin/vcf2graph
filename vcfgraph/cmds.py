@@ -51,35 +51,59 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str, only_PASS=False) -> Non
         g.add_bnd(CHROM, pos, left1, chrom2, pos2, left2, ID)
 
     elif "SVTYPE=DEL" in INFO:
-        LEN = abs(get_sv_length(REF, ALT, INFO))
         start = int(POS)
-        end = start + LEN + 1
+        end = get_sv_end(start,REF, ALT, INFO) -1
+        #end = start + LEN + 1
         g.add_del(CHROM, start, end, ID)
     elif "SVTYPE=INS" in INFO:
         g.add_ins(CHROM, int(POS), None, ID)
     elif "SVTYPE=DUP" in INFO:
         g.add_dup(CHROM, int(POS), None, ID)
     elif "SVTYPE=INV" in INFO:
-        LEN = get_sv_length(REF, ALT, INFO)
+        #LEN = get_sv_length(REF, ALT, INFO)
         start = int(POS)
-        end = start + abs(LEN) - 1
+        #end = start + abs(LEN) - 1
+        end = get_sv_end(start,REF, ALT, INFO) - 1
         g.add_inv(CHROM, start, end, ID)
 
     else:
         log.warning(f"Unknown SVTYPE: {CHROM}:{POS} {ID} {INFO}")
 
 
-def get_sv_length(REF, ALT, INFO):
-    m = re.search(r"SVLEN=([-+]?\d+)", INFO)
-    if m:
-        LEN = int(m.group(1))
-    else:
-        assert (
-            len(set(REF + ALT) - set("ACGTN")) == 0
-        ), f"No SVLEN in INFO {INFO} and REF: {REF} ALT: {ALT}"
-        LEN = len(REF) - len(ALT)
-
-    return LEN
+def get_sv_end(start:int,REF:str, ALT:str, INFO:str)->int:
+    INFO=INFO.split(";")
+    end = None
+    svlen_pat = re.compile(r"^SVLEN=([-+]?\d+)$")
+    end_pat = re.compile(r"^END=([-+]?\d+)$")
+    
+    ends = []
+    for i in INFO:
+        m = svlen_pat.match(i)
+        if m:
+            LEN = int(m.group(1))
+            end = start+abs(LEN)
+            
+            return end
+            ends.append(end)
+    for i in INFO:    
+        
+        m = end_pat.match(i)
+        if m:
+            end = int(m.group(1))
+            return end
+            ends.append(end)
+        
+    
+    #if     len(set(REF + ALT) - set("ACGTN")) == 0:
+    assert  (
+        len(set(REF + ALT) - set("ACGTN")) == 0
+    ), f"No SVLEN in INFO {INFO} and REF: {REF} ALT: {ALT}"
+    LEN = len(REF) - len(ALT)
+    end=start+int(LEN)
+    return end
+    ends.append(end)
+    print(set(ends))
+    
 
 
 def parse_bedpe_variant(g: BreakpointGraph, bedpe_line: str) -> None:
