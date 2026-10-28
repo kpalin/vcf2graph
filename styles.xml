@@ -70,6 +70,32 @@
                     <discreteMappingEntry attributeValue="chr15" value="#EDBC9A"/>
                     <discreteMappingEntry attributeValue="chr16" value="#FDC387"/>
                     <discreteMappingEntry attributeValue="chr17" value="#FED58C"/>
+                    <discreteMappingEntry attributeValue="9" value="#B45C21"/>
+                    <discreteMappingEntry attributeValue="7" value="#D53247"/>
+                    <discreteMappingEntry attributeValue="8" value="#C74C28"/>
+                    <discreteMappingEntry attributeValue="5" value="#E80681"/>
+                    <discreteMappingEntry attributeValue="6" value="#E41865"/>
+                    <discreteMappingEntry attributeValue="21" value="#618BAB"/>
+                    <discreteMappingEntry attributeValue="3" value="#7D449E"/>
+                    <discreteMappingEntry attributeValue="22" value="#4763AC"/>
+                    <discreteMappingEntry attributeValue="4" value="#B3258F"/>
+                    <discreteMappingEntry attributeValue="1" value="#7FC97F"/>
+                    <discreteMappingEntry attributeValue="2" value="#D6E09E"/>
+                    <discreteMappingEntry attributeValue="20" value="#9CB6A5"/>
+                    <discreteMappingEntry attributeValue="Y" value="#666666"/>
+                    <discreteMappingEntry attributeValue="X" value="#80634F"/>
+                    <discreteMappingEntry attributeValue="10" value="#91C198"/>
+                    <discreteMappingEntry attributeValue="11" value="#A4B9B1"/>
+                    <discreteMappingEntry attributeValue="12" value="#B6B1C9"/>
+                    <discreteMappingEntry attributeValue="13" value="#C9B1C7"/>
+                    <discreteMappingEntry attributeValue="M" value="#9A6038"/>
+                    <discreteMappingEntry attributeValue="18" value="#FEE792"/>
+                    <discreteMappingEntry attributeValue="19" value="#FFFA97"/>
+                    <discreteMappingEntry attributeValue="14" value="#DBB6B0"/>
+                    <discreteMappingEntry attributeValue="15" value="#EDBC9A"/>
+                    <discreteMappingEntry attributeValue="16" value="#FDC387"/>
+                    <discreteMappingEntry attributeValue="17" value="#FED58C"/>
+                    <discreteMappingEntry attributeValue="MT" value="#9A6038"/>
                 </discreteMapping>
             </visualProperty>
             <visualProperty default="255" name="NODE_TRANSPARENCY"/>
