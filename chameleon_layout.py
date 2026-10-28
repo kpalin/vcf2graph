@@ -1,15 +1,18 @@
 import json
+import sys 
 
-import pygraphviz
-import networkx as nx
+try:
+    import pygraphviz
+    import networkx as nx
+except ImportError as e :
+    print("Either pygraphviz or networkx is missing. Please install those before trying again {e}",file=sys.stderr)
+    sys.exit(1)
 
 from networkx.drawing.nx_agraph import graphviz_layout
 from networkx.drawing.nx_agraph import to_agraph
-import sys 
 
-#with open("input.json") as f:
-f=sys.stdin
-graph = json.load(f)
+with open(sys.argv[1]) if len(sys.argv)==2 else sys.stdin as f:
+    graph = json.load(f)
 
 
 
