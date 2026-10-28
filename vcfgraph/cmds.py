@@ -52,7 +52,7 @@ def parse_vcf_variant(g: BreakpointGraph, vcf_line: str, only_PASS=False) -> Non
 
     elif "SVTYPE=DEL" in INFO:
         start = int(POS)
-        end = get_sv_end(start,REF, ALT, INFO) -1
+        end = get_sv_end(start,REF, ALT, INFO) +1
         #end = start + LEN + 1
         g.add_del(CHROM, start, end, ID)
     elif "SVTYPE=INS" in INFO:
@@ -75,6 +75,14 @@ def get_sv_end(start:int,REF:str, ALT:str, INFO:str)->int:
     end = None
     svlen_pat = re.compile(r"^SVLEN=([-+]?\d+)$")
     end_pat = re.compile(r"^END=([-+]?\d+)$")
+
+    for i in INFO:    
+        
+        m = end_pat.match(i)
+        if m:
+            end = int(m.group(1))
+            return end
+            ends.append(end)
     
     ends = []
     for i in INFO:
@@ -85,13 +93,7 @@ def get_sv_end(start:int,REF:str, ALT:str, INFO:str)->int:
             
             return end
             ends.append(end)
-    for i in INFO:    
-        
-        m = end_pat.match(i)
-        if m:
-            end = int(m.group(1))
-            return end
-            ends.append(end)
+
         
     
     #if     len(set(REF + ALT) - set("ACGTN")) == 0:
