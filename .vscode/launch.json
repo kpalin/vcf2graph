@@ -29,6 +29,42 @@
                 "--vcf",
                 "data/example-4.1-bnd.vcf"
             ]
+        },
+        {
+            "name": "Python:Span",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "vcfgraph",
+            "args": [
+                "--verbose",
+                "span",
+                //"--skip_ref",
+                "--graph",
+                "/mnt/cgnano/projects/chameleon/graphs/My6242m1_23_0151.cuddlysv.somatic.filtered.100bp.json",
+                "--max",
+                "2000000",
+                "chr14:62088269-63028920",
+                "chr19:48934853-48975661",
+                "chr19:44116594-44148299",
+                "chr19:42191657-42250106",
+                "chr19:43224384-43266882",
+                "chr19:45061024-45105689",
+                "chr19:41440602-41539331"
+            ]
+        },
+        {
+            "name": "Python:Pairs",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "vcfgraph",
+            "args": [
+                "--verbose",
+                "all_pairs",
+                "--graph",
+                "/mnt/cgnano/projects/chameleon/tmp/c56_1_5395.cuddlysv.somatic.filtered.wEND.sample.vcf.g.json",
+                "--max",
+                "2000000"
+            ]
         }
     ]
 }
