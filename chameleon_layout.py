@@ -1,25 +1,24 @@
+#!/usr/bin/env python
 import json
-import sys 
+import sys
 
 try:
-    import pygraphviz
     import networkx as nx
+    import pygraphviz
 except ImportError as e :
     print("Either pygraphviz or networkx is missing. Please install those before trying again {e}",file=sys.stderr)
     sys.exit(1)
 
-from networkx.drawing.nx_agraph import graphviz_layout
-from networkx.drawing.nx_agraph import to_agraph
+from networkx.drawing.nx_agraph import graphviz_layout, to_agraph
 
 with open(sys.argv[1]) if len(sys.argv)==2 else sys.stdin as f:
     graph = json.load(f)
 
-
-
 nodes = graph["elements"]["nodes"]
 edges = graph["elements"]["edges"]
 
-G = nx.MultiDiGraph()
+# Simple graph used only for layout
+G = nx.DiGraph()
 
 for node in nodes:
     G.add_node(node["data"]["id"])
@@ -30,15 +29,20 @@ for edge in edges:
         edge["data"]["target"]
     )
 
-# Convert to Graphviz
 A = to_agraph(G)
+
+# Faster dot configuration
 A.graph_attr.update(
     rankdir="LR",
-    nodesep="0.5",
-    ranksep="1.0"
+    nodesep="0.6",
+    ranksep="0.6",
+    mclimit="0.2",
+    nslimit="3",
+    nslimit1="3",
+    splines="false",
 )
 
-# All pter nodes at p=1 share the same rank
+# Align pter nodes
 pter_nodes = [
     node["data"]["id"]
     for node in nodes
@@ -47,14 +51,21 @@ pter_nodes = [
 ]
 
 if pter_nodes:
-    A.add_subgraph(pter_nodes, name="pter_rank", rank="same")
+    A.add_subgraph(
+        pter_nodes,
+        name="pter_rank",
+        rank="same"
+    )
 
-# Compute layout
+# Layout
 A.layout(prog="dot")
 
-# Write coordinates back to Cytoscape JSON
+# Assign node coordinates
 for node in nodes:
-    x, y = map(float, A.get_node(node["data"]["id"]).attr["pos"].split(","))
+    x, y = map(
+        float,
+        A.get_node(node["data"]["id"]).attr["pos"].split(",")
+    )
     node["position"] = {"x": x, "y": -y}
 
 #with open("output.json", "w") as f:
